@@ -3,7 +3,7 @@
  * ogni tanto, si cambia in questo file e basta.
  */
 
-export const MAPPA_VERSIONE = '3.3.91';
+export const MAPPA_VERSIONE = '3.3.105';
 
 /* La versione del CALCOLO delle vie: entra nella chiave dei viaggi in dispensa.
    Si alza SOLO quando cambia il modo di ricavare la via (pulizia delle letture,
@@ -143,6 +143,18 @@ export const MAPPA_SFONDI = [
       'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     ],
     opzioni: { maxNativeZoom: 19, maxZoom: 20, attribution: '&copy; Esri' },
+  },
+  {
+    /* Chiaro: il fondo grigio-pastello alla maniera dei diari di viaggio
+       (chiesto il 30/11 guardando GeoPulse): terreno slavato, acqua tenue,
+       niente colori forti, cosi' le scie e le tappe numerate saltano fuori.
+       Sempre Esri, come tutti gli altri: stesso server, niente chiavi. Le
+       scritte stanno nel suo strato Reference, sopra. */
+    chiave: 'chiaro',
+    nome: 'Chiaro',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    sopra: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    opzioni: { maxNativeZoom: 16, maxZoom: 20, attribution: '&copy; Esri' },
   },
   {
     /*

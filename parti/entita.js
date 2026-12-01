@@ -117,7 +117,7 @@ function unisci(a, b) {
  * vanno portati avanti; e l'ora buona e' `last_updated` (`lu`), non
  * `last_changed`, che si muove solo se cambia la scritta dello stato.
  */
-function puntiDaStoria(elenco, dallIndirizzo) {
+export function puntiDaStoria(elenco, dallIndirizzo) {
   const out = [];
   let attr = {};
   for (const s of elenco || []) {
@@ -147,10 +147,17 @@ export function disegnaEntita(carta, hass, config, storia, strade) {
   /* PRIMA si guarda chi si sovrappone, POI si disegna: facendo il contrario le
      icone singole vengono create e tolte a ogni giro, e il nome appeso non si
      chiude piu'. */
-  const insieme = chiSiPesta(carta, hass, config);
+  /* IN MODALITA' DIARIO la mappa si pulisce: resta la persona di cui si sta
+     leggendo il diario (e le zone), gli altri e tutti i gruppi si nascondono
+     finche' il diario e' aperto. Le scie di tutti i giorni le disegna il
+     diario per conto suo, qui si spengono. */
+  const insieme = carta.modoDiario
+    ? { dentro: {}, mucchi: [], spostati: {} }
+    : chiSiPesta(carta, hass, config);
 
   mappaRighe(config).forEach((riga, i) => {
     const ent = riga.entity;
+    if (carta.modoDiario && ent.indexOf('zone.') !== 0 && ent !== carta.modoDiario) return;
     const st = hass.states[ent];
     if (!st) return;
     const lat = Number(st.attributes.latitude);
@@ -275,7 +282,7 @@ export function disegnaEntita(carta, hass, config, storia, strade) {
        calcolata, se la linea taglia una curva li' manca una posizione. */
     const passato = (storia && storia[ent]) || [];
     const sua = (k) => mappaSua(riga, k, MAPPA_SUE);
-    if (passato.length > 1) {
+    if (!carta.modoDiario && passato.length > 1) {
       /* Se l'aggancio alla via ha risposto, arriva un ELENCO di pezzi, uno per
          viaggio: l'andata e il ritorno sono pezzi diversi e restano staccati,
          invece di essere uniti da una linea che nessuno ha percorso. Senza

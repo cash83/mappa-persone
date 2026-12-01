@@ -22,6 +22,10 @@ with the trail snapped onto the real roads instead of cutting across fields.
 * Recognises **stops**: standing still is not a trip, so it is not turned into a route.
 * Zones get their real radius, an icon or a photo of the place, and a readable name.
 * People standing close together collapse into one badge that **fans out** when you tap it.
+* A **panel** on the map lists people and zones, like the Home Assistant map; on phones it
+  becomes a bottom sheet you drag with your finger.
+* Every person has a **journal of the day**: stops with place names, trips with minutes and
+  kilometres, phone silences declared for what they are, up to ten days back.
 
 Nothing is stored outside your Home Assistant. The only requests that leave your network are
 the map tiles and, if you turn it on, the road routing — see [Privacy](#privacy).
@@ -151,6 +155,32 @@ about where to run the line.
 
 ---
 
+## The journal of the day
+
+![The journal of the day](immagini/il-diario.svg)
+
+Tap a person — in the panel or on their face on the map — and their **journal** opens: the
+day told as entries. **Stops** carry the name of the place (your Home Assistant zones, or
+the street found by Stadia's geocoder), **trips** carry minutes and kilometres, and a phone
+that stayed silent for long is declared for what it is. The arrows page up to **ten days
+back**, as far as the recorder keeps history.
+
+Meanwhile the map cleans itself up and tells **only that person**: the day's trail, outbound
+and return on two lanes with their arrows, and **numbered stops** matching the list. Tap a
+trip and only that one stays lit — the other becomes a shadow — and its **raw GPS dots**
+appear, the true positions: each one tells the time the phone sent it, and offers "take me
+there" on tap. Tap a stop, and you get its dots.
+
+The second sub-tab, **Info**, is the familiar card: street, accuracy, distance from home,
+the Maps links and the **extra sensors** you pick for that person (`sensori`, the phone
+battery for instance).
+
+With `scie: diario` the everyday map stays clean — faces and zones, no trails — and routes
+are computed **only when you open a journal**: the routing engine works on demand and your
+Stadia credits last much longer.
+
+---
+
 ## Options
 
 ### Card
@@ -159,9 +189,11 @@ about where to run the line.
 |---|---|---|
 | `entities` | — | The list of people, trackers and zones to draw |
 | `ore` | `12` | How many hours of trail to show. `0` = only where they are now |
-| `sfondo` | `satellite` | `stradale`, `scuro`, `satellite`, `topografico` |
+| `sfondo` | `satellite` | `stradale`, `scuro`, `chiaro`, `satellite`, `topografico` |
 | `ingrandimento` | `16` | How far it may zoom in when framing itself |
 | `gruppo_opacita` | `100` | How visible the group badge is |
+| `scie` | `sempre` | `sempre` = everyone's trails, all the time. `diario` = clean map, routes appear only when you open someone's journal |
+| `pannello` | on | `false` turns the panel off: tapping a face opens the map popup again |
 | `aggancio` | `stadia` | Who works out the roads: `no` or `stadia`. Applies to everyone. Without a key you get straight lines |
 | `stadia_chiave` | — | Your [Stadia Maps](https://stadiamaps.com) key, free for non-commercial use |
 
@@ -180,7 +212,7 @@ about where to run the line.
 | `fermo_m` | `100` | Below this displacement (m) it is a stop, not a trip |
 | `pausa_min` | `5` | Minutes stopped that close a trip |
 | `andata_ritorno` | `true` | Tell outbound from return |
-| `scosto` | `8` | Distance (px) between neighbouring lanes; zoomed out the outermost lane never exceeds twice that in metres. With several people the smallest value set applies |
+| `scosto` | `8` | How far from the road **their** lane sits (px), on the right of their direction of travel: each person their own number. Anyone who leaves it empty picks a free spot on the 8 scale. Zoomed out the lane never exceeds twice that in metres |
 | `spessore` | `4` | Trail thickness |
 | `alone` | `true` | Draw the GPS accuracy halo |
 | `frecce` | `true` | Direction arrows |
@@ -190,6 +222,7 @@ about where to run the line.
 | `passo_pallini` | `10` | Keep dots at least this far apart (m). `0` = all of them |
 | `sosta_linea` | `0` | Line inside stops (m). `0` = none, `100` = one short segment |
 | `sfuma` | `true` | Fade the older parts |
+| `sensori` | — | Extra entities to show on the person's page (phone battery, Wi-Fi...) |
 
 ### Per zone
 

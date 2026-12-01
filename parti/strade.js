@@ -410,7 +410,7 @@ const ARRIVO_MAX = 300000;       /* ms: quanto puo' durare l'avvicinamento (o l'
                                     tace 4 minuti e poi la mette 40 m piu' avanti: la scia finiva 57 m
                                     prima dei pallini. Cinque minuti, quanto una sosta */
 
-function viaggi(punti, fermoM, pausaMin) {
+export function viaggi(punti, fermoM, pausaMin) {
   if (punti.length < 2) return [];
   const tronconi = [];
   let t0 = 0;

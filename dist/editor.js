@@ -1,10 +1,10 @@
 import {
   MAPPA_AGGANCIO, MAPPA_DIM, MAPPA_OPACITA, MAPPA_ORE, MAPPA_SFONDI, MAPPA_SFONDO,
   MAPPA_MUCCHIO_OPACITA, MAPPA_SUE, MAPPA_VERSIONE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.91';
-import { mappaRighe, mappaSua } from './utili.js?v=3.3.91';
-import { caricaFoto, togliFoto } from './foto.js?v=3.3.91';
-import { parla } from './lingue.js?v=3.3.91';
+} from './costanti.js?v=3.3.105';
+import { mappaRighe, mappaSua } from './utili.js?v=3.3.105';
+import { caricaFoto, togliFoto } from './foto.js?v=3.3.105';
+import { parla } from './lingue.js?v=3.3.105';
 
 /**
  * La finestra delle impostazioni.
@@ -90,6 +90,10 @@ const schemaGenerale = (D) => [
   { name: 'sfondo', selector: { select: { mode: 'dropdown', options: scelteSfondo(D) } } },
   { name: 'ingrandimento', selector: { number: { min: 3, max: 19, step: 1, mode: 'slider' } } },
   { name: 'ore', selector: { number: { min: 0, max: 72, step: 1, mode: 'slider' } } },
+  { name: 'scie', selector: { select: { mode: 'dropdown', options: [
+    { value: 'sempre', label: D.scie.sempre },
+    { value: 'diario', label: D.scie.diario },
+  ] } } },
   { name: 'gruppo_opacita', selector: { number: { min: 10, max: 100, step: 5, mode: 'slider' } } },
   { name: 'aggancio', selector: { select: { mode: 'dropdown', options: [
     { value: 'no', label: D.aggancio.no },
@@ -268,6 +272,7 @@ export class MappaPersoneEditor extends HTMLElement {
         aggancio: v.aggancio || MAPPA_AGGANCIO,
         stadia_chiave: v.stadia_chiave || '',
         ore: v.ore === undefined || v.ore === null || v.ore === '' ? MAPPA_ORE : v.ore,
+        scie: v.scie || 'sempre',
       }));
     });
     this._generale = gen;
@@ -616,6 +621,7 @@ export class MappaPersoneEditor extends HTMLElement {
         aggancio: this._config.aggancio || MAPPA_AGGANCIO,
         stadia_chiave: this._config.stadia_chiave || '',
         ore: ore === undefined || ore === null || ore === '' ? MAPPA_ORE : ore,
+        scie: this._config.scie || 'sempre',
       };
       if (JSON.stringify(dati) !== JSON.stringify(this._generale.data)) this._generale.data = dati;
       this._generale.hass = this._hass;

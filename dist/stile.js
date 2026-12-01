@@ -1,4 +1,4 @@
-import { MAPPA_ICONA_CENTRA, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js?v=3.3.91';
+import { MAPPA_ICONA_CENTRA, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js?v=3.3.105';
 
 /**
  * Il vestito della scheda. Va messo NELLO shadow DOM insieme a quello di
@@ -207,6 +207,186 @@ export const MAPPA_STILE = `
     padding: 4px 8px;
   }
   .pannello-corpo { overflow-y: auto; padding: 4px 8px 8px; }
+  .pannello.largo { width: 300px; }
+
+  /* SUI TELEFONI IL PANNELLO SI STRINGE (1/12, dal Fold: "non ridimensiona
+     bene"): sullo schermo stretto copriva mezza mappa. Piu' snello, scritte
+     un filo piu' piccole, e mai oltre la mappa meno il bordo. */
+  @media (max-width: 820px) {
+    .pannello { left: 50px; top: 8px; width: 210px; }
+    .pannello.largo { width: 264px; }
+    .pannello-corpo { padding: 2px 6px 6px; }
+    .pannello-capo .ritrattino { width: 38px; height: 38px; }
+    .diario-voce { padding: 6px 8px; gap: 7px; }
+    .diario-voce .cosa { font-size: 12px; }
+  }
+  /* E SOTTO I 600 DIVENTA UN FOGLIO DAL BASSO (1/12, approvato da
+     Gabriele): tutta larghezza, angoli tondi sopra, la mappa libera sopra
+     di lui. Ridotto arriva al 42 per cento dello schermo, tirato su col
+     dito al 78. La maniglia e' il manico: si vede solo qui. */
+  .pannello-maniglia { display: none; }
+  @media (max-width: 600px) {
+    .pannello, .pannello.largo {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: none;
+      max-height: 42%;
+      border-radius: 16px 16px 0 0;
+      transition: max-height .25s ease;
+    }
+    .pannello.alto { max-height: 78%; }
+    /* giu': resta il trattino solo, la mappa e' tutta libera. Quaranta
+       pixel, non ventidue: sul Fold "cliccare cosi' e' troppo ristretta" */
+    .pannello.giu { max-height: 40px; overflow: hidden; }
+    .pannello.giu .pannello-maniglia { padding: 15px 0 21px; }
+    .pannello-maniglia {
+      display: block;
+      flex: none;
+      padding: 7px 0 3px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .pannello-maniglia span {
+      display: block;
+      width: 38px;
+      height: 4px;
+      margin: 0 auto;
+      border-radius: 2px;
+      background: rgba(127, 127, 127, .55);
+    }
+  }
+
+  /* IL DIARIO: la testata con le facce e il giorno, poi le voci in colonna.
+     I fondi sono veli traslucidi come nel dettaglio: i colori del tema qui
+     si confondevano col fondo del pannello. */
+  .diario-giorno {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .diario-giorno.solo {
+    margin: 0 auto 8px;
+    justify-content: center;
+  }
+
+  /* le due sotto-linguette della pagina persona: Diario e Info */
+  .sotto-linguette {
+    display: flex;
+    gap: 6px;
+    padding: 2px 0 8px;
+  }
+  .sotto-linguette button {
+    flex: 1;
+    border: 0;
+    padding: 5px 0;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, .14);
+    color: var(--secondary-text-color, #727272);
+    font: 700 11.5px/1 var(--paper-font-body1_-_font-family, sans-serif);
+    cursor: pointer;
+  }
+  .sotto-linguette button.scelta {
+    background: rgba(127, 127, 127, .3);
+    color: var(--primary-text-color, #212121);
+  }
+  .diario-giorno b {
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .diario-fr {
+    border: 0;
+    background: transparent;
+    color: var(--primary-text-color, #212121);
+    font: 700 15px/1 sans-serif;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .diario-fr:disabled { opacity: .25; cursor: default; }
+  .diario-voci {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .diario-voce {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 11px;
+    background: rgba(127, 127, 127, .14);
+    cursor: pointer;
+    min-width: 0;
+  }
+  .diario-voce.viaggio { background: rgba(127, 127, 127, .08); }
+  .diario-voce.scelta { background: rgba(127, 127, 127, .24); }
+  .diario-voce.buco {
+    background: rgba(240, 160, 40, .12);
+    cursor: default;
+  }
+  .diario-voce .quando {
+    font-size: 11px;
+    color: var(--secondary-text-color, #727272);
+  }
+  .diario-voce .cosa {
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .diario-voce .cosa b { font-weight: 500; }
+  .diario-voce > div { min-width: 0; }
+  .diario-voce ha-icon {
+    --mdc-icon-size: 16px;
+    vertical-align: -3px;
+  }
+  .diario-palla {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #1d9e75;
+    color: #fff;
+    text-align: center;
+    font: 600 11px/22px Roboto, sans-serif;
+  }
+  .diario-palla.mezzo, .diario-palla.muto {
+    background: transparent;
+    font-size: 0;
+  }
+  .diario-palla.muto { color: #efa027; }
+  .diario-nota {
+    padding: 14px 6px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--secondary-text-color, #727272);
+  }
+  .diario-totale {
+    margin-top: 2px;
+    padding: 7px 4px 2px;
+    border-top: 1px solid rgba(127, 127, 127, .25);
+    font-size: 11.5px;
+    color: var(--secondary-text-color, #727272);
+    text-align: center;
+  }
+
+  /* la tappa sulla mappa: il numero verde col bordo bianco, come i diari di
+     viaggio; sta nel piano 'veri', sopra le icone */
+  .diario-tappa {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1d9e75;
+    border: 2.5px solid #fff;
+    box-sizing: border-box;
+    color: #fff;
+    text-align: center;
+    font: 700 11px/19px Roboto, sans-serif;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  }
   .pannello-riga {
     display: flex;
     align-items: center;

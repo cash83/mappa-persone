@@ -23,6 +23,10 @@ con la scia appoggiata sulle strade vere invece che tirata dritta attraverso i c
   percorso.
 * Le zone hanno il loro raggio vero, un'icona o la foto del posto, e il nome leggibile.
 * Le persone vicine fra loro diventano un pallino solo, che si **apre a ventaglio** toccandolo.
+* Un **pannello** sulla mappa elenca persone e zone, come la mappa di Home Assistant; sui
+  telefoni diventa un foglio dal basso che si trascina col dito.
+* Ogni persona ha il **diario della giornata**: soste coi nomi dei posti, viaggi con minuti e
+  chilometri, i silenzi del telefono dichiarati, fino a dieci giorni indietro.
 
 Niente viene conservato fuori dal tuo Home Assistant. Le uniche richieste che escono dalla
 tua rete sono le piastrelle della mappa e, se lo accendi, il calcolo delle strade: vedi la
@@ -153,6 +157,32 @@ viene scartato è solo il suggerimento su dove far passare la linea.
 
 ---
 
+## Il diario della giornata
+
+![Il diario della giornata](immagini/il-diario.svg)
+
+Toccando una persona — nel pannello o sulla sua faccia in mappa — si apre il suo **diario**:
+la giornata raccontata a voci. Le **soste** hanno il nome del posto (le tue zone di Home
+Assistant, o la via trovata dal geocodificatore di Stadia), i **viaggi** minuti e chilometri,
+e un telefono rimasto muto a lungo viene dichiarato per quello che è. Con le freccette si
+sfoglia fino a **dieci giorni indietro**, finché il registratore tiene lo storico.
+
+Intanto la mappa si pulisce e racconta **solo quella persona**: la scia del giorno, andata e
+ritorno su due corsie con le loro frecce, e le **tappe numerate** come nell'elenco. Toccando
+un viaggio resta acceso solo lui — l'altro diventa un'ombra — e compaiono i suoi **puntini
+GPS**, le posizioni vere: ognuno dice l'ora in cui il telefono l'ha mandata, e col tocco
+offre il "portami qui". Toccando una sosta, i puntini suoi.
+
+La seconda sotto-linguetta, **Info**, è il cartellino di sempre: via, precisione, distanza da
+casa, i collegamenti per Maps e i **sensori extra** che scegli per quella persona (`sensori`,
+per esempio la batteria del telefono).
+
+Con `scie: diario` la mappa di tutti i giorni resta pulita — facce e zone, niente scie — e i
+percorsi si calcolano **solo quando apri un diario**: il calcolatore delle strade lavora a
+richiesta e i crediti di Stadia durano molto di più.
+
+---
+
 ## Tutte le impostazioni
 
 ### Della scheda
@@ -161,9 +191,11 @@ viene scartato è solo il suggerimento su dove far passare la linea.
 |---|---|---|
 | `entities` | — | L'elenco di persone, tracciatori e zone da disegnare |
 | `ore` | `12` | Quante ore di scia mostrare. `0` = solo dove sono adesso |
-| `sfondo` | `satellite` | `stradale`, `scuro`, `satellite`, `topografico` |
+| `sfondo` | `satellite` | `stradale`, `scuro`, `chiaro`, `satellite`, `topografico` |
 | `ingrandimento` | `16` | Quanto può stringere quando si inquadra da sola |
 | `gruppo_opacita` | `100` | Quanto si vede il pallino di gruppo |
+| `scie` | `sempre` | `sempre` = le scie di tutti, di continuo. `diario` = mappa pulita, i percorsi compaiono solo aprendo il diario di una persona |
+| `pannello` | acceso | `false` spegne il pannello: il tocco sulla faccia torna ad aprire il cartellino sulla mappa |
 | `aggancio` | `stadia` | Chi calcola le strade: `no` oppure `stadia`. Vale per tutti. Senza chiave restano le righe dritte |
 | `stadia_chiave` | — | La chiave di [Stadia Maps](https://stadiamaps.com), gratuita per uso non commerciale |
 
@@ -182,7 +214,7 @@ viene scartato è solo il suggerimento su dove far passare la linea.
 | `fermo_m` | `100` | Sotto questo spostamento (m) è una sosta, non un viaggio |
 | `pausa_min` | `5` | Minuti da fermo che chiudono un viaggio |
 | `andata_ritorno` | `true` | Distingui andata e ritorno |
-| `scosto` | `8` | Distanza (px) fra due corsie vicine; da lontano la corsia più esterna non supera il doppio in metri. Con più persone vale il più piccolo fra quelli impostati |
+| `scosto` | `8` | Quanto lontano dalla strada sta la **sua** corsia (px), alla destra del suo senso di marcia: ognuno il suo numero. Chi non lo imposta prende da solo un posto libero sulla scala di 8. Da lontano la corsia non supera il doppio in metri |
 | `spessore` | `4` | Spessore della scia |
 | `alone` | `true` | Disegna l'alone della precisione del GPS |
 | `frecce` | `true` | Frecce del senso di marcia |
@@ -192,6 +224,7 @@ viene scartato è solo il suggerimento su dove far passare la linea.
 | `passo_pallini` | `10` | Tieni i pallini distanti almeno (m). `0` = tutti |
 | `sosta_linea` | `0` | Linea dentro le soste (m). `0` = nessuna, `100` = un trattino |
 | `sfuma` | `true` | Sbiadisci le parti più vecchie |
+| `sensori` | — | Altre entità da mostrare nella pagina della persona (la batteria del telefono, il Wi-Fi...) |
 
 ### Di ogni zona
 

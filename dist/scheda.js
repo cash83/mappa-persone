@@ -1,13 +1,13 @@
 import {
   MAPPA_AGGANCIO, MAPPA_ORE, MAPPA_RILEGGI, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.91';
-import { MAPPA_STILE } from './stile.js?v=3.3.91';
-import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.91';
-import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.91';
-import { agganciaStrade } from './strade.js?v=3.3.91';
-import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.91';
-import { parla } from './lingue.js?v=3.3.91';
-import { disegnaPannello } from './pannello.js?v=3.3.91';
+} from './costanti.js?v=3.3.105';
+import { MAPPA_STILE } from './stile.js?v=3.3.105';
+import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.105';
+import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.105';
+import { agganciaStrade } from './strade.js?v=3.3.105';
+import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.105';
+import { parla } from './lingue.js?v=3.3.105';
+import { disegnaPannello } from './pannello.js?v=3.3.105';
 
 /**
  * LA SCHEDA. Tiene insieme i due pezzi e parla con Home Assistant: riceve la
@@ -246,6 +246,18 @@ export class MappaPersone extends HTMLElement {
   async _storico() {
     const ore = Number(this._config && this._config.ore) || 0;
     if (!this._hass || !ore) return;
+    /* "Solo nel Diario" (chiesto da Gabriele il 30/11): la mappa di tutti i
+       giorni non legge lo storico e non disegna scie - restano facce e zone -
+       e il calcolatore delle strade lavora solo quando si apre il diario.
+       Cosi' Stadia non macina sul viaggio in corso ogni cinque minuti. */
+    if (this._config.scie === 'diario') {
+      if (Object.keys(this._storia).length || Object.keys(this._strade).length) {
+        this._storia = {};
+        this._strade = {};
+        this._dipingi();
+      }
+      return;
+    }
     if (this._leggendo) {
       this._daRileggere = true;
       return;
@@ -302,7 +314,7 @@ export class MappaPersone extends HTMLElement {
       if (this._firmata) firma.addAttribution(testo);
       else firma.removeAttribution(testo);
     }
-    if (motore !== 'stadia') {
+    if (motore !== 'stadia' || this._config.scie === 'diario') {
       if (Object.keys(this._strade).length) {
         this._strade = {};
         this._dipingi();
@@ -354,6 +366,9 @@ export class MappaPersone extends HTMLElement {
 
   _dipingi() {
     if (!this._carta || !this._hass || !this._config) return;
+    /* il pannello (diario in testa) deve poter ridisegnare TUTTO, mappa
+       compresa, con gli stati freschi: gli si lascia questa maniglia */
+    this._carta.ridipingi = () => this._dipingi();
     this._misure();
     if (this._config.sfondo !== this._sfondoScritto) {
       this._sfondoScritto = this._config.sfondo;

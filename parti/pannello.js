@@ -10,8 +10,11 @@
  * nel browser. Si spegne del tutto con `pannello: false` nella scheda.
  */
 import { daCasa, daQuanto, laCitta, laVia, rilevatoDa } from './cartellino.js';
-import { MAPPA_PRINCIPALE, MAPPA_ZONA_SPENTA } from './costanti.js';
-import { mappaColore, mappaRighe, mappaSalta } from './utili.js';
+import { MAPPA_PRINCIPALE, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js';
+import {
+  DIARIO_GIORNI, centraDiario, datiDiario, disegnaDiario, inquadraDiario, pulisciDiario,
+} from './diario.js';
+import { mappaColore, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js';
 
 const CHIAVE = 'mappa-persone:pannello-chiuso';
 
@@ -44,24 +47,67 @@ function iconaSensore(s) {
 }
 
 /**
- * IL DETTAGLIO DENTRO IL PANNELLO (chiesto da Gabriele il 22/11): toccando un
- * nome le informazioni compaiono qui, non piu' nel cartellino sulla mappa.
- * In cima la freccetta per tornare all'elenco; sotto le stesse voci del
- * cartellino, poi i sensori extra scelti nelle impostazioni della persona
- * (la batteria del telefono, il Wi-Fi...), poi i due collegamenti di Maps.
+ * LA PAGINA DELLA PERSONA (ridisegnata il 30/11 su idea di Gabriele:
+ * "persone puoi farlo diventare diario, ma anche una seconda opzione di
+ * quello che c'e' adesso"). Toccando un nome - o una faccia sulla mappa -
+ * si apre questa pagina: in cima la freccetta e la persona, sotto DUE
+ * sotto-linguette. DIARIO (di serie): la giornata a voci, col giorno che si
+ * sfoglia e la mappa che mostra solo lei. INFO: le voci del cartellino, i
+ * sensori extra e i collegamenti di Maps, come il vecchio dettaglio.
  */
-function dettaglio(corpo, carta, hass, riga, D, torna) {
+function vistaPersona(el, corpo, carta, hass, config, riga, D) {
   const P = (D && D.pannello) || {};
   const ent = riga.entity;
   const st = hass.states[ent];
-  const lat = Number(st.attributes.latitude);
-  const lon = Number(st.attributes.longitude);
   const nome = st.attributes.friendly_name || ent;
   const col = mappaColore(riga.colore, carta.dentro, MAPPA_PRINCIPALE);
   const foto = riga.foto || st.attributes.entity_picture;
   const dove = st.state === 'home' ? (D.cart && D.cart.aCasa) || 'A casa'
     : st.state === 'not_home' ? (D.cart && D.cart.fuori) || 'Fuori'
       : st.state;
+  if (el.__sotto !== 'info') el.__sotto = 'diario';
+
+  const capo = document.createElement('div');
+  capo.className = 'pannello-capo';
+  capo.innerHTML =
+    '<button class="pannello-torna" title="' + mappaSalta(P.torna || 'Torna all\'elenco') + '">&#x2039;</button>'
+    + '<div class="ritrattino" style="background-color:' + col + ';border-color:' + col + ';'
+    + (foto ? "background-image:url('" + foto + "')" : '') + '">'
+    + (foto ? '' : mappaSalta(nome.charAt(0).toUpperCase())) + '</div>'
+    + '<div class="dicitura"><b>' + mappaSalta(nome) + '</b>'
+    + '<span class="sotto"><span class="pannello-stato' + (st.state === 'home' ? ' casa' : '') + '">'
+    + mappaSalta(dove) + '</span> ' + daQuanto(st.last_changed, D) + '</span></div>';
+  capo.querySelector('.pannello-torna').addEventListener('click', () => {
+    el.__vista = null;
+    ridisegnaPannello(carta);
+  });
+  corpo.appendChild(capo);
+
+  const scelte = document.createElement('div');
+  scelte.className = 'sotto-linguette';
+  [['diario', P.diario || 'Diario'], ['info', P.info || 'Info']].forEach((coppia) => {
+    const b = document.createElement('button');
+    b.textContent = coppia[1];
+    if (el.__sotto === coppia[0]) b.className = 'scelta';
+    b.addEventListener('click', () => {
+      el.__sotto = coppia[0];
+      ridisegnaPannello(carta);
+    });
+    scelte.appendChild(b);
+  });
+  corpo.appendChild(scelte);
+
+  if (el.__sotto === 'info') infoPersona(corpo, carta, hass, riga, D);
+  else diarioCorpo(el, corpo, carta, hass, config, riga, D, col);
+}
+
+/** la sotto-linguetta INFO: le voci del cartellino, i sensori extra e Maps */
+function infoPersona(corpo, carta, hass, riga, D) {
+  const ent = riga.entity;
+  const st = hass.states[ent];
+  const lat = Number(st.attributes.latitude);
+  const lon = Number(st.attributes.longitude);
+  const nome = st.attributes.friendly_name || ent;
   const prec = st.attributes.gps_accuracy;
   const coord = (!isNaN(lat) && !isNaN(lon)) ? lat.toFixed(5) + ', ' + lon.toFixed(5) : '';
 
@@ -111,16 +157,7 @@ function dettaglio(corpo, carta, hass, riga, D, torna) {
   const box = document.createElement('div');
   box.className = 'pannello-dettaglio';
   box.innerHTML =
-    '<div class="pannello-capo">'
-    + '<button class="pannello-torna" title="' + mappaSalta(P.torna || 'Torna all\'elenco') + '">&#x2039;</button>'
-    + '<div class="ritrattino" style="background-color:' + col + ';border-color:' + col + ';'
-    + (foto ? "background-image:url('" + foto + "')" : '') + '">'
-    + (foto ? '' : mappaSalta(nome.charAt(0).toUpperCase())) + '</div>'
-    + '<div class="dicitura"><b>' + mappaSalta(nome) + '</b>'
-    + '<span class="sotto"><span class="pannello-stato' + (st.state === 'home' ? ' casa' : '') + '">'
-    + mappaSalta(dove) + '</span> ' + daQuanto(st.last_changed, D) + '</span></div>'
-    + '</div>'
-    + '<div class="pannello-griglia">'
+    '<div class="pannello-griglia">'
     + tile(D.cart.via, mappaSalta(viaTesto), ' largo')
     + tile(D.cart.precisione, isNaN(Number(prec)) ? '' : Math.round(prec) + ' m')
     + tile(D.cart.daCasa, mappaSalta(daCasa(hass, st)))
@@ -135,20 +172,226 @@ function dettaglio(corpo, carta, hass, riga, D, torna) {
         + '<ha-icon icon="mdi:navigation-variant"></ha-icon> ' + mappaSalta(D.portamiMaps) + '</a>'
         + '</div>'
       : '');
-  box.querySelector('.pannello-torna').addEventListener('click', torna);
   corpo.appendChild(box);
+}
+
+/**
+ * Il ridisegno GIUSTO: tutta la scheda se la scheda ce lo lascia fare
+ * (`carta.ridipingi`, mappa compresa), se no il solo pannello con gli
+ * ARGOMENTI DELL'ULTIMO GIRO. I listener delle linguette nascono una volta
+ * sola e si portavano dietro lo `hass` di quando la pagina si era aperta:
+ * un tocco su "Diario" ore dopo leggeva stati vecchi di ore.
+ */
+function ridisegnaPannello(carta) {
+  if (carta.ridipingi) {
+    carta.ridipingi();
+    return;
+  }
+  const a = carta.__pannArgs;
+  if (a) disegnaPannello(a[0], a[1], a[2], a[3]);
+}
+
+/** "17 min" oppure "1 h 49 min": i minuti di mezzo, da orologio a orologio */
+function durata(da, a) {
+  const min = Math.max(1, Math.round((a - da) / 60000));
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h + ' h' + (m ? ' ' + m + ' min' : '');
+}
+
+/** l'icona del mezzo scelto nel profilo della persona */
+function iconaMezzo(profilo) {
+  if (profilo === 'piedi') return 'mdi:walk';
+  if (profilo === 'bici') return 'mdi:bike';
+  if (profilo === 'bus') return 'mdi:bus';
+  return 'mdi:car';
+}
+
+/** quanti chilometri, scritti da cristiani: "8,2 km" oppure "17 km" */
+function kmScritti(km) {
+  if (km >= 10) return Math.round(km) + ' km';
+  return String(Math.round(km * 10) / 10).replace('.', ',') + ' km';
+}
+
+/**
+ * IL DIARIO DELLA PERSONA (chiesto da Gabriele il 30/11 guardando GeoPulse):
+ * la sua giornata a voci - soste, viaggi, buchi - col giorno che si sfoglia
+ * e la mappa che intanto mostra solo lei, scia e tappe numerate.
+ * I giorni gia' letti restano in memoria di pagina; quello di oggi si
+ * rilegge da solo ogni due minuti, perche' continua a crescere.
+ */
+function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
+  const P = (D && D.pannello) || {};
+  const ent = riga.entity;
+  if (!(el.__dGiorno >= 0)) el.__dGiorno = 0;
+  if (!el.__dCache) el.__dCache = {};
+  const giorno = el.__dGiorno;
+  if (carta.modoDiario !== ent) {
+    /* appena si apre il diario la mappa va pulita SUBITO: senza questo,
+       gli altri restavano disegnati finche' HA non mandava un cambio */
+    carta.modoDiario = ent;
+    if (carta.ridipingi) setTimeout(carta.ridipingi, 0);
+  }
+  const rifai = () => ridisegnaPannello(carta);
+
+  const nav = document.createElement('div');
+  nav.className = 'diario-giorno solo';
+  const quale = new Date();
+  quale.setHours(12, 0, 0, 0);
+  quale.setDate(quale.getDate() - giorno);
+  const scritta = giorno === 0 ? (P.oggi || 'Oggi')
+    : giorno === 1 ? (P.ieri || 'Ieri')
+      : quale.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'numeric' });
+  nav.innerHTML = '<button class="diario-fr" data-v="1">&#x2039;</button><b></b>'
+    + '<button class="diario-fr" data-v="-1">&#x203A;</button>';
+  nav.querySelector('b').textContent = scritta;
+  nav.querySelectorAll('.diario-fr').forEach((b) => {
+    const nuovo = giorno + Number(b.getAttribute('data-v'));
+    if (nuovo < 0 || nuovo >= DIARIO_GIORNI) {
+      b.disabled = true;
+      return;
+    }
+    b.addEventListener('click', () => {
+      el.__dGiorno = nuovo;
+      el.__dScelta = null;
+      rifai();
+    });
+  });
+  corpo.appendChild(nav);
+
+  /* nella chiave della memoria c'e' anche la MEZZANOTTE: su una plancia
+     lasciata aperta, dopo mezzanotte "ieri" e' un altro giorno di
+     calendario, e la voce vecchia deve morire da sola */
+  const mezzanotte = new Date();
+  mezzanotte.setHours(0, 0, 0, 0);
+  const k = ent + '|' + giorno + '|' + mezzanotte.getTime();
+  let voce = el.__dCache[k];
+  // un guasto non e' per sempre: dopo mezzo minuto si riprova
+  if (voce && voce.stato === 'guasto' && Date.now() - voce.quando > 30000) voce = null;
+  if (!voce) {
+    voce = { stato: 'leggo' };
+    el.__dCache[k] = voce;
+    datiDiario(hass, config, riga, giorno).then((dati) => {
+      el.__dCache[k] = { stato: 'pronto', dati: dati, quando: Date.now() };
+      rifai();
+    }).catch((e) => {
+      console.warn('[mappa-persone] diario non letto:', e);
+      el.__dCache[k] = { stato: 'guasto', quando: Date.now() };
+      rifai();
+    });
+  } else if (voce.stato === 'pronto' && giorno === 0 && !voce.rileggo
+    && Date.now() - voce.quando > 120000) {
+    /* il giorno di oggi continua a crescere: si rilegge di nascosto e si
+       scambia solo quando il nuovo e' pronto. `rileggo` e' il lucchetto:
+       senza, una lettura lenta ne faceva partire un'altra a ogni respiro */
+    voce.rileggo = true;
+    datiDiario(hass, config, riga, giorno).then((dati) => {
+      el.__dCache[k] = { stato: 'pronto', dati: dati, quando: Date.now() };
+      rifai();
+    }).catch(() => { voce.rileggo = false; });
+  }
+
+  const lista = document.createElement('div');
+  lista.className = 'diario-voci';
+  if (voce.stato === 'leggo') {
+    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.leggo || 'Leggo il giorno...') + '</div>';
+  } else if (voce.stato === 'guasto') {
+    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.nonLetto || 'Storico non letto') + '</div>';
+  } else if (!voce.dati.voci.length) {
+    pulisciDiario(carta);
+    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.fermoTutto || 'Nessun movimento') + '</div>';
+  } else {
+    // la voce scelta deve esistere ancora (i dati di oggi si rinnovano)
+    if (el.__dScelta && !voce.dati.voci.some((v) => v.tipo !== 'buco' && v.da === el.__dScelta)) {
+      el.__dScelta = null;
+    }
+    disegnaDiario(carta, voce.dati, col, el.__dScelta,
+      Number(mappaSua(riga, 'scosto', MAPPA_SUE)), D);
+    voce.dati.voci.forEach((v) => {
+      const r = document.createElement('div');
+      r.className = 'diario-voce ' + v.tipo;
+      if (v.tipo !== 'buco' && v.da === el.__dScelta) {
+        r.classList.add('scelta');
+        r.style.boxShadow = 'inset 0 0 0 1.5px ' + col;
+      }
+      const quando = mappaOra(v.da) + ' – ' + mappaOra(v.a);
+      if (v.tipo === 'sosta') {
+        r.innerHTML = '<span class="diario-palla">' + mappaSalta(v.segno) + '</span>'
+          + '<div><div class="quando">' + quando + '</div>'
+          + '<div class="cosa"><b>' + mappaSalta(v.nome || P.sosta || 'Sosta') + '</b>'
+          + ' &middot; ' + durata(v.da, v.a) + '</div></div>';
+      } else if (v.tipo === 'viaggio') {
+        r.innerHTML = '<span class="diario-palla mezzo" style="color:' + col + '">'
+          + '<ha-icon icon="' + iconaMezzo(mappaSua(riga, 'profilo', MAPPA_SUE)) + '"></ha-icon></span>'
+          + '<div><div class="quando">' + quando + '</div>'
+          + '<div class="cosa">' + mappaSalta(P.viaggio || 'Viaggio')
+          + ' &middot; ' + durata(v.da, v.a) + ' &middot; ' + kmScritti(v.km) + '</div></div>';
+      } else {
+        r.innerHTML = '<span class="diario-palla muto"><ha-icon icon="mdi:cellphone-off"></ha-icon></span>'
+          + '<div><div class="quando">' + quando + '</div>'
+          + '<div class="cosa">' + mappaSalta(P.muto || 'Telefono muto')
+          + ' &middot; ' + durata(v.da, v.a) + '</div></div>';
+      }
+      /* IL TOCCO ACCENDE LA VOCE DA SOLA: un viaggio resta l'unico pieno
+         (gli altri diventano un'ombra) e mostra i suoi puntini GPS; una
+         sosta mostra i suoi puntini e la mappa le va addosso. Un secondo
+         tocco spegne e riaccende la giornata intera. */
+      if (v.tipo !== 'buco') {
+        r.addEventListener('click', () => {
+          if (el.__dScelta === v.da) {
+            el.__dScelta = null;
+            inquadraDiario(carta);
+          } else {
+            el.__dScelta = v.da;
+            centraDiario(carta, v);
+          }
+          rifai();
+        });
+      }
+      lista.appendChild(r);
+    });
+    if (voce.dati.totale) {
+      const t = voce.dati.totale;
+      const f = document.createElement('div');
+      f.className = 'diario-totale';
+      f.textContent = kmScritti(t.km) + ' · ' + t.minuti + ' min ' + (P.inViaggio || 'in viaggio')
+        + ' · ' + (P.soste ? P.soste(t.soste) : t.soste + ' soste');
+      lista.appendChild(f);
+    }
+  }
+  corpo.appendChild(lista);
 }
 
 export function disegnaPannello(carta, hass, config, D) {
   const dentro = carta.dentro;
   const P = (D && D.pannello) || {};
+  // gli argomenti freschi, per chi ridisegna da un listener nato tempo fa
+  carta.__pannArgs = [carta, hass, config, D];
   let el = dentro.querySelector(':scope > .pannello');
   let bottone = dentro.querySelector(':scope > .pannello-apri');
+
+  /* FUORI DAL DIARIO si esce da qui: la mappa torna di tutti e si riquadra
+     sul vivo. Vale per il cambio di linguetta, il pannello chiuso e il
+     pannello spento del tutto. */
+  const chiudiDiario = () => {
+    if (!carta.modoDiario) return;
+    carta.modoDiario = null;
+    pulisciDiario(carta);
+    carta.mosso = false;
+    carta.inquadra();
+    /* le persone nascoste dal diario devono RICOMPARIRE SUBITO, non al
+       prossimo cambio di stato di HA: si ridisegna tutto, ma fuori da
+       questo giro (siamo in mezzo alla costruzione del pannello). Non
+       rigira in tondo: al secondo passaggio modoDiario e' gia' null. */
+    if (carta.ridipingi) setTimeout(carta.ridipingi, 0);
+  };
 
   if (config.pannello === false) {
     if (el) el.remove();
     if (bottone) bottone.remove();
     carta.apriDettaglio = null;   // il tocco sulla faccia torna al cartellino
+    chiudiDiario();
     return;
   }
 
@@ -162,11 +405,17 @@ export function disegnaPannello(carta, hass, config, D) {
     const aperto = dentro.querySelector(':scope > .pannello');
     if (!aperto) return;
     aperto.__tab = 'persone';
+    if (aperto.__vista !== ent) {
+      aperto.__dGiorno = 0;
+      aperto.__dScelta = null;
+    }
     aperto.__vista = ent;
+    aperto.__sotto = 'diario';
     disegnaPannello(carta, hass, config, D);
   };
 
   if (chiuso()) {
+    chiudiDiario();
     if (el) el.remove();
     if (!bottone) {
       bottone = document.createElement('button');
@@ -174,7 +423,7 @@ export function disegnaPannello(carta, hass, config, D) {
       bottone.title = P.apri || 'Apri il pannello';
       bottone.addEventListener('click', () => {
         ricorda(false);
-        disegnaPannello(carta, hass, config, D);
+        ridisegnaPannello(carta);
       });
       if (carta.L && carta.L.DomEvent) carta.L.DomEvent.disableClickPropagation(bottone);
       dentro.appendChild(bottone);
@@ -188,7 +437,8 @@ export function disegnaPannello(carta, hass, config, D) {
     el.className = 'pannello';
     el.__tab = 'persone';
     el.innerHTML =
-      '<div class="pannello-linguette">'
+      '<div class="pannello-maniglia"><span></span></div>'
+      + '<div class="pannello-linguette">'
       + '<button class="linguetta" data-t="persone"></button>'
       + '<button class="linguetta" data-t="zone"></button>'
       + '<button class="pannello-chiudi">&#x2039;</button>'
@@ -196,11 +446,76 @@ export function disegnaPannello(carta, hass, config, D) {
     el.querySelectorAll('.linguetta').forEach((b) => b.addEventListener('click', () => {
       el.__tab = b.getAttribute('data-t');
       el.__vista = null;
-      disegnaPannello(carta, hass, config, D);
+      ridisegnaPannello(carta);
     }));
     el.querySelector('.pannello-chiudi').addEventListener('click', () => {
       ricorda(true);
-      disegnaPannello(carta, hass, config, D);
+      ridisegnaPannello(carta);
+    });
+    /* LA MANIGLIA (1/12, dal Fold: "non ridimensiona bene"): sui telefoni
+       il pannello e' un FOGLIO DAL BASSO a tutta larghezza con TRE gradini:
+       giu' (resta solo il trattino, mappa tutta libera - chiesto 1/12:
+       "clicchi nel trattino e si riduce fino in basso"), normale, alto.
+       Il tocco secco va giu' e torna su; il trascinamento sale o scende di
+       un gradino nel suo verso. Sul PC la maniglia non si vede. */
+    const maniglia = el.querySelector('.pannello-maniglia');
+    const foglio = () => {
+      el.classList.toggle('alto', el.__foglio === 'alto');
+      el.classList.toggle('giu', el.__foglio === 'giu');
+    };
+    /* E IL FOGLIO SEGUE IL DITO (1/12: "non deve andare a scatti"):
+       durante il trascinamento l'altezza e' quella del dito, senza
+       animazione; al rilascio si aggancia al gradino piu' vicino, e li'
+       l'animazione torna. Il tocco secco resta l'altalena giu'/su. */
+    let tiro = null;        // dove il dito ha cominciato
+    let base = 0;           // quanto era alto il foglio in quel momento
+    let trascino = false;   // ci si e' mossi davvero, non e' un tocco
+    maniglia.addEventListener('pointerdown', (ev) => {
+      tiro = ev.clientY;
+      base = el.getBoundingClientRect().height;
+      trascino = false;
+      ev.preventDefault();
+      // senza, il dito che trascina esce dalla maniglia e il rilascio si perde
+      try { maniglia.setPointerCapture(ev.pointerId); } catch (e) { /* pazienza */ }
+    });
+    maniglia.addEventListener('pointermove', (ev) => {
+      if (tiro === null) return;
+      const corsa = tiro - ev.clientY;
+      if (!trascino) {
+        if (Math.abs(corsa) < 6) return;   // e' ancora un tocco
+        trascino = true;
+        // le classi mollano la presa: comanda il dito
+        el.classList.remove('giu');
+        el.classList.remove('alto');
+      }
+      const quadro = carta.dentro.clientHeight || window.innerHeight;
+      const altezza = Math.max(40, Math.min(quadro * 0.78, base + corsa));
+      el.style.transition = 'none';
+      el.style.maxHeight = altezza + 'px';
+    });
+    maniglia.addEventListener('pointerup', (ev) => {
+      if (tiro === null) return;
+      const corsa = tiro - ev.clientY;
+      tiro = null;
+      el.style.transition = '';
+      if (!trascino) {
+        el.__foglio = el.__foglio === 'giu' ? 'normale' : 'giu';
+        el.style.maxHeight = '';
+        foglio();
+        return;
+      }
+      // mollato: ci si aggancia al gradino piu' vicino a dove sta il dito
+      const quadro = carta.dentro.clientHeight || window.innerHeight;
+      const altezza = Math.max(40, Math.min(quadro * 0.78, base + corsa));
+      el.__foglio = altezza < 90 ? 'giu' : (altezza > quadro * 0.55 ? 'alto' : 'normale');
+      el.style.maxHeight = '';
+      foglio();
+    });
+    maniglia.addEventListener('pointercancel', () => {
+      tiro = null;
+      el.style.transition = '';
+      el.style.maxHeight = '';
+      foglio();
     });
     /* i tocchi sul pannello non devono trascinare o ingrandire la mappa */
     if (carta.L && carta.L.DomEvent) {
@@ -216,6 +531,11 @@ export function disegnaPannello(carta, hass, config, D) {
   linguette.forEach((b) => {
     b.classList.toggle('scelta', b.getAttribute('data-t') === el.__tab);
   });
+  el.classList.toggle('largo', !!el.__vista && el.__tab === 'persone');
+  el.classList.toggle('alto', el.__foglio === 'alto');
+  el.classList.toggle('giu', el.__foglio === 'giu');
+  // il modo diario vive solo nella pagina della persona, sotto-linguetta Diario
+  if (el.__tab !== 'persone' || !el.__vista || el.__sotto === 'info') chiudiDiario();
   el.querySelector('.pannello-chiudi').title = P.chiudi || 'Nascondi il pannello';
 
   const corpo = el.querySelector('.pannello-corpo');
@@ -226,14 +546,11 @@ export function disegnaPannello(carta, hass, config, D) {
      spariscono e si torna con la freccetta. Se la persona nel frattempo e'
      sparita dalla configurazione, si torna all'elenco da soli. */
   const testa = el.querySelector('.pannello-linguette');
-  if (el.__vista) {
+  if (el.__tab === 'persone' && el.__vista) {
     const riga = righe.find((r) => r.entity === el.__vista);
     if (riga && hass.states[riga.entity]) {
       testa.style.display = 'none';
-      dettaglio(corpo, carta, hass, riga, D, () => {
-        el.__vista = null;
-        disegnaPannello(carta, hass, config, D);
-      });
+      vistaPersona(el, corpo, carta, hass, config, riga, D);
       return;
     }
     el.__vista = null;
@@ -265,9 +582,14 @@ export function disegnaPannello(carta, hass, config, D) {
       /* il tocco apre il dettaglio QUI DENTRO, non piu' il cartellino sulla
          mappa; la mappa si sposta comunque sulla persona, senza ingrandire */
       r.addEventListener('click', () => {
+        if (el.__vista !== ent) {
+          el.__dGiorno = 0;
+          el.__dScelta = null;
+        }
         el.__vista = ent;
+        el.__sotto = 'diario';
         if (!isNaN(lat) && !isNaN(lon)) carta.mappa.panTo([lat, lon]);
-        disegnaPannello(carta, hass, config, D);
+        ridisegnaPannello(carta);
       });
       corpo.appendChild(r);
     });

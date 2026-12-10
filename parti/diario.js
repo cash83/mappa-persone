@@ -14,10 +14,14 @@
 import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js';
 import { puntiDaStoria } from './entita.js';
 import { agganciaStrade, viaggi } from './strade.js';
-import { mappaAffianca, mappaDistanza, mappaOra, mappaSalta, mappaSua } from './utili.js';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
-const BUCO_MS = 15 * 60000;        // un silenzio piu' lungo diventa una voce
+/* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
+   Provato a 45 minuti il 10/12 e RIMESSO SUBITO a 15 su ordine di
+   Gabriele ("rimetti il buco dei 30 minuti"): col limite alzato il
+   diario usciva sbagliato. */
+const BUCO_MS = 15 * 60000;
 const POSTI = 'mappa-persone:posti';   // i nomi dei posti gia' chiesti
 
 /** lo storico di UN GIORNO di calendario (0 = oggi, 1 = ieri...) */
@@ -176,7 +180,9 @@ export async function datiDiario(hass, config, riga, indietro) {
       for (let j = 1; j < z.p.length; j++) km += mappaDistanza(z.p[j - 1], z.p[j]);
       km /= 1000;
       kmTot += km;
-      minutiTot += (z.a - z.da) / 60000;
+      /* il totale in fondo deve essere LA SOMMA delle durate scritte sulle
+         voci, non un conto suo: contati allo stesso modo non litigano mai */
+      minutiTot += mappaMinutiFra(z.da, z.a);
       grezze.push({ tipo: 'viaggio', da: z.da, a: z.a, km: km, p: z.p });
     }
     const dopo = pezzi[i + 1];
@@ -233,7 +239,7 @@ export async function datiDiario(hass, config, riga, indietro) {
   fuori.firma = ent + ':' + indietro + ':' + voci.length + ':'
     + (voci.length ? voci[voci.length - 1].a : 0);
   if (kmTot || soste) {
-    fuori.totale = { km: kmTot, minuti: Math.round(minutiTot), soste: soste };
+    fuori.totale = { km: kmTot, minuti: minutiTot, soste: soste };
   }
   return fuori;
 }
@@ -281,6 +287,43 @@ function frecceSu(carta, strato, linea) {
   }
 }
 
+/**
+ * I puntini grezzi di UNA voce: pieni col bordo bianco, vuoti se la lettura
+ * si dichiarava peggiore di MAPPA_PREC_VIA, come sulla mappa. Stanno nel
+ * piano dei pallini: sopra la scia, sotto le tappe. Servono al protagonista
+ * e, dal 9/12, anche alla voce scelta di chi e' nel confronto.
+ */
+function puntiniSu(carta, strato, voce, col, D) {
+  if (!voce.gps) return;
+  const L = carta.L;
+  voce.gps.forEach((q) => {
+    const vuoto = Number(q[2]) > MAPPA_PREC_VIA;
+    const pallino = L.circleMarker([q[0], q[1]], {
+      pane: 'pallini',
+      bubblingMouseEvents: false,
+      radius: 4,
+      color: vuoto ? col : '#fff',
+      opacity: vuoto ? 0.95 : 1,
+      weight: vuoto ? 2 : 1.5,
+      fillColor: col,
+      fillOpacity: vuoto ? 0 : 0.9,
+    });
+    /* l'ora in cui il telefono ha mandato quella posizione (1/12: "vorrei
+       vedere anche l'orario"): a passarci sopra col mouse e' un fumetto,
+       col dito si apre il cartellino, con "portami qui" come sui pallini
+       della mappa di sempre */
+    const detto = mappaOra(q[3])
+      + (vuoto ? '<br><small>&plusmn; ' + Math.round(q[2]) + ' m</small>' : '');
+    pallino.bindTooltip(detto, { direction: 'top' });
+    pallino.bindPopup(detto
+      + '<br><a class="fuori" target="_blank" rel="noopener"'
+      + ' href="https://www.google.com/maps/dir/?api=1&destination=' + q[0].toFixed(5) + ',' + q[1].toFixed(5) + '">'
+      + mappaSalta((D && D.portamiMaps) || 'Portami qui') + ' &#8599;</a>',
+    { className: 'mappa-cart', autoPan: false });
+    strato.addLayer(pallino);
+  });
+}
+
 /** toglie dalla mappa tutto quello che il diario ha disegnato */
 export function pulisciDiario(carta) {
   if (carta.__diarioStrato) {
@@ -288,6 +331,80 @@ export function pulisciDiario(carta) {
     carta.__diarioStrato = null;
   }
   carta.__diarioFirma = '';
+  /* anche i punti del giorno: lasciati li', `inquadraDiario` su una
+     giornata vuota riquadrava i bounds della giornata PRIMA (revisore 9/12) */
+  carta.__diarioPunti = null;
+  if (carta.__confStrato) {
+    carta.mappa.removeLayer(carta.__confStrato);
+    carta.__confStrato = null;
+  }
+  carta.__confFirma = '';
+}
+
+/**
+ * IL CONFRONTO (chiesto il 2/12: "mettere a confronto 2 o piu' entita'...
+ * Mattia e mamma hanno fatto lo stesso tragitto"): le giornate delle
+ * faccine accese, ognuna nel suo colore e sulla SUA corsia, accanto a
+ * quella della persona aperta.
+ *
+ * Ogni voce della lista puo' portare la SUA `scelta` (9/12: "si dovrebbe
+ * aprire anche per la seconda persona il menu e selezionare il tracciato
+ * come il primo"): il viaggio toccato nel suo elenco resta acceso coi
+ * puntini, gli altri diventano un'ombra, come per il protagonista.
+ */
+export function disegnaConfronti(carta, lista, base, D) {
+  const firma = lista.map((c) => c.dati.firma + '@' + c.col + '@' + c.scosto + '@' + (c.scelta || '')).join('|')
+    + '|' + (base || 0) + '|' + carta.mappa.getZoom();
+  if (carta.__confFirma === firma && (carta.__confStrato || !lista.length)) return;
+  if (carta.__confStrato) {
+    carta.mappa.removeLayer(carta.__confStrato);
+    carta.__confStrato = null;
+  }
+  carta.__confFirma = firma;
+  if (!lista.length) return;
+  const L = carta.L;
+  const strato = L.layerGroup();
+  const c0 = carta.mappa.getCenter();
+  const q0 = carta.mappa.latLngToLayerPoint(c0);
+  const q100 = carta.mappa.layerPointToLatLng(L.point(q0.x + 100, q0.y));
+  const metriPerPixel = carta.mappa.distance(c0, q100) / 100;
+  /* L'ARIA FRA LE CORSIE E' GARANTITA A OGNI ZOOM (2/12: "si accavallano
+     perche' dipende dallo zoom... devi fare in modo che siano accanto e
+     non si sovrappongano"): il tetto in metri, da lontano, schiacciava
+     tutte le corsie sugli stessi sedici metri e si ricoprivano. Quindi:
+     prima il tetto, POI l'aria - ogni corsia sta ad almeno sette pixel
+     da quella prima, costi quel che costi in metri. La prima corsia e'
+     quella della persona aperta, col suo stesso tetto. */
+  let preso = Math.max(4, Number(base) > 0 ? Number(base) : 8);
+  if (preso * metriPerPixel > 16) preso = Math.max(3.5, 16 / metriPerPixel);
+  lista.forEach((c) => {
+    let sposta = Math.max(4, Number(c.scosto) > 0 ? Number(c.scosto) : 8);
+    if (sposta * metriPerPixel > 16) sposta = Math.max(3.5, 16 / metriPerPixel);
+    /* sei pixel d'aria, non sette: accostate che si leggono insieme, ma
+       mai una sopra l'altra (2/12: "le scie piu' fitte") */
+    if (sposta < preso + 6) sposta = preso + 6;
+    preso = sposta;
+    c.dati.voci.forEach((v) => {
+      if (v.tipo !== 'viaggio' || v.p.length < 2) return;
+      const ombra = c.scelta && v.da !== c.scelta;
+      const linea = mappaAffianca(carta.mappa, v.p, sposta);
+      strato.addLayer(L.polyline(linea, {
+        pane: 'scie',
+        color: c.col,
+        weight: ombra ? 3 : 4,
+        opacity: ombra ? 0.18 : 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+        bubblingMouseEvents: false,
+      }));
+      if (!ombra) frecceSu(carta, strato, linea);
+    });
+    const toccata = c.scelta
+      ? c.dati.voci.find((v) => v.tipo !== 'buco' && v.da === c.scelta) : null;
+    if (toccata) puntiniSu(carta, strato, toccata, c.col, D);
+  });
+  strato.addTo(carta.mappa);
+  carta.__confStrato = strato;
 }
 
 /**
@@ -309,7 +426,10 @@ export function pulisciDiario(carta) {
  */
 export function disegnaDiario(carta, dati, col, scelta, scosto, D) {
   if (!dati) return;
-  const firma = dati.firma + '|' + (scelta || '') + '|' + carta.mappa.getZoom();
+  /* nella firma anche colore e scosto, come per i confronti: cambiati
+     nelle impostazioni, la scia si ridisegna subito (revisore 9/12) */
+  const firma = dati.firma + '|' + (scelta || '') + '|' + col + '|' + (scosto || 0)
+    + '|' + carta.mappa.getZoom();
   if (carta.__diarioFirma === firma && carta.__diarioStrato) return;
   pulisciDiario(carta);
   const L = carta.L;
@@ -324,7 +444,10 @@ export function disegnaDiario(carta, dati, col, scelta, scosto, D) {
   const q0 = carta.mappa.latLngToLayerPoint(c0);
   const q100 = carta.mappa.layerPointToLatLng(L.point(q0.x + 100, q0.y));
   const metriPerPixel = carta.mappa.distance(c0, q100) / 100;
-  if (sposta * metriPerPixel > 16) sposta = 16 / metriPerPixel;
+  /* il tetto in metri, ma MAI sotto i 3,5 pixel per lato: a mezzo zoom
+     i sedici metri diventavano un niente e andata e ritorno sembravano
+     una linea sola (2/12: "le scie si sovrappongono") */
+  if (sposta * metriPerPixel > 16) sposta = Math.max(3.5, 16 / metriPerPixel);
   dati.voci.forEach((v) => {
     if (v.tipo === 'viaggio' && v.p.length > 1) {
       const ombra = scelta && v.da !== scelta;
@@ -353,38 +476,9 @@ export function disegnaDiario(carta, dati, col, scelta, scosto, D) {
       tutti.push([v.lat, v.lon]);
     }
   });
-  /* i puntini grezzi della voce toccata: pieni col bordo bianco, vuoti se
-     la lettura si dichiarava peggiore di MAPPA_PREC_VIA, come sulla mappa.
-     Stanno nel piano dei pallini: sopra la scia, sotto le tappe. */
+  /* i puntini grezzi della voce toccata, come sempre */
   const toccata = scelta ? dati.voci.find((v) => v.tipo !== 'buco' && v.da === scelta) : null;
-  if (toccata && toccata.gps) {
-    toccata.gps.forEach((q) => {
-      const vuoto = Number(q[2]) > MAPPA_PREC_VIA;
-      const pallino = L.circleMarker([q[0], q[1]], {
-        pane: 'pallini',
-        bubblingMouseEvents: false,
-        radius: 4,
-        color: vuoto ? col : '#fff',
-        opacity: vuoto ? 0.95 : 1,
-        weight: vuoto ? 2 : 1.5,
-        fillColor: col,
-        fillOpacity: vuoto ? 0 : 0.9,
-      });
-      /* l'ora in cui il telefono ha mandato quella posizione (1/12: "vorrei
-         vedere anche l'orario"): a passarci sopra col mouse e' un fumetto,
-         col dito si apre il cartellino, con "portami qui" come sui pallini
-         della mappa di sempre */
-      const detto = mappaOra(q[3])
-        + (vuoto ? '<br><small>&plusmn; ' + Math.round(q[2]) + ' m</small>' : '');
-      pallino.bindTooltip(detto, { direction: 'top' });
-      pallino.bindPopup(detto
-        + '<br><a class="fuori" target="_blank" rel="noopener"'
-        + ' href="https://www.google.com/maps/dir/?api=1&destination=' + q[0].toFixed(5) + ',' + q[1].toFixed(5) + '">'
-        + mappaSalta((D && D.portamiMaps) || 'Portami qui') + ' &#8599;</a>',
-      { className: 'mappa-cart', autoPan: false });
-      strato.addLayer(pallino);
-    });
-  }
+  if (toccata) puntiniSu(carta, strato, toccata, col, D);
   strato.addTo(carta.mappa);
   carta.__diarioStrato = strato;
   carta.__diarioFirma = firma;

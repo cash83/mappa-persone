@@ -86,6 +86,16 @@ export function mappaOra(quando) {
 }
 
 /**
+ * I minuti fra due istanti contati COME GLI ORARI SCRITTI ACCANTO: prima si
+ * buttano i secondi di tutti e due, poi si conta. Il diario scriveva
+ * "15:05 – 15:11 · 7 min": l'orario tronca i secondi, la durata li
+ * arrotondava, e i due numeri si smentivano a vicenda (9/12, Gabriele).
+ */
+export function mappaMinutiFra(da, a) {
+  return Math.max(1, Math.floor(a / 60000) - Math.floor(da / 60000));
+}
+
+/**
  * Sposta una linea di lato, di tanti pixel, perpendicolarmente al senso di
  * marcia. Serve ad affiancare andata e ritorno come le corsie di una strada:
  * ognuna alla destra del PROPRIO verso - si guida a destra, non a sinistra -

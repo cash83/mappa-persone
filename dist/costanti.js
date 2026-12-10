@@ -3,7 +3,7 @@
  * ogni tanto, si cambia in questo file e basta.
  */
 
-export const MAPPA_VERSIONE = '3.3.105';
+export const MAPPA_VERSIONE = '3.3.114';
 
 /* La versione del CALCOLO delle vie: entra nella chiave dei viaggi in dispensa.
    Si alza SOLO quando cambia il modo di ricavare la via (pulizia delle letture,
@@ -180,6 +180,13 @@ export const MAPPA_ICONA_CENTRA =
   + "%3Cpath d='M5 15H3v4c0 1.1.9 2 2 2h4v-2H5v-4M5 5h4V3H5c-1.1 0-2 .9-2 2v4h2V5m14-2h-4v2h4v4h2V5"
   + "c0-1.1-.9-2-2-2m0 16h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4M12 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 "
   + "3-3-1.34-3-3-3Z'/%3E%3C/svg%3E\")";
+
+/* la casetta del tasto "torna a tutti": compare solo col diario acceso e
+   lo spegne, ridando la mappa di tutti (chiesto da Gabriele il 2/12:
+   "se poi clicco home che manca rimane solo con le icone") */
+export const MAPPA_ICONA_CASA =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E"
+  + "%3Cpath d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E\")";
 
 /** l'interruttore dei gruppi: tre pallini, il segno di "piu' persone insieme" */
 export const MAPPA_ICONA_SLEGA =

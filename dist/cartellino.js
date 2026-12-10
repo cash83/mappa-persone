@@ -1,6 +1,6 @@
-import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.105';
-import { parla } from './lingue.js?v=3.3.105';
-import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.105';
+import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.114';
+import { parla } from './lingue.js?v=3.3.114';
+import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.114';
 
 /**
  * IL CARTELLINO che si apre toccando una persona: foto, nome, dove sta e da
@@ -182,13 +182,22 @@ export function cartellino(hass, ent, st, col, cambiato, spazio, sfondo) {
     /* Lo zoom ci vuole tutto: tasti +/- (sul computer non c'e' altro modo
        visibile), rotella, doppio clic e due dita. La rotella non fa scorrere la
        pagina perche' il cartellino di Leaflet ferma gia' lo scorrimento. */
+    /* UNA mappina alla volta in tutta la pagina: il cartellino si ricostruisce
+       a ogni apertura e la vecchia, col suo listener resize su window
+       (trackResize), non si liberava mai - su una plancia accesa per giorni
+       la memoria cresceva a ogni tocco (revisore 9/12) */
+    if (window.__mappaPersoneMinimappa) {
+      try { window.__mappaPersoneMinimappa.remove(); } catch (e) { /* gia' via */ }
+    }
     const piccola = L.map(telaio, {
       zoomControl: true,
       attributionControl: true,
       scrollWheelZoom: true,
       doubleClickZoom: true,
       touchZoom: true,
+      trackResize: false,
     });
+    window.__mappaPersoneMinimappa = piccola;
     piccola.attributionControl.setPrefix(false);
     L.tileLayer(scelto.url, scelto.opzioni).addTo(piccola);
     /* `sopra` puo' essere UN indirizzo o un ELENCO (il satellite ne ha due:

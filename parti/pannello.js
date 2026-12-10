@@ -12,9 +12,10 @@
 import { daCasa, daQuanto, laCitta, laVia, rilevatoDa } from './cartellino.js';
 import { MAPPA_PRINCIPALE, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js';
 import {
-  DIARIO_GIORNI, centraDiario, datiDiario, disegnaDiario, inquadraDiario, pulisciDiario,
+  DIARIO_GIORNI, centraDiario, datiDiario, disegnaConfronti, disegnaDiario,
+  inquadraDiario, pulisciDiario,
 } from './diario.js';
-import { mappaColore, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js';
+import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js';
 
 const CHIAVE = 'mappa-persone:pannello-chiuso';
 
@@ -193,7 +194,7 @@ function ridisegnaPannello(carta) {
 
 /** "17 min" oppure "1 h 49 min": i minuti di mezzo, da orologio a orologio */
 function durata(da, a) {
-  const min = Math.max(1, Math.round((a - da) / 60000));
+  const min = mappaMinutiFra(da, a);
   if (min < 60) return min + ' min';
   const h = Math.floor(min / 60);
   const m = min % 60;
@@ -231,6 +232,10 @@ function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
     /* appena si apre il diario la mappa va pulita SUBITO: senza questo,
        gli altri restavano disegnati finche' HA non mandava un cambio */
     carta.modoDiario = ent;
+    /* il giorno buono dell'ALTRA persona non vale piu': senza questo, chi
+       chiudeva la tendina mentre il nuovo caricava si ritrovava la scia
+       vecchia sotto la faccia nuova */
+    carta.__dVivo = null;
     if (carta.ridipingi) setTimeout(carta.ridipingi, 0);
   }
   const rifai = () => ridisegnaPannello(carta);
@@ -255,6 +260,7 @@ function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
     b.addEventListener('click', () => {
       el.__dGiorno = nuovo;
       el.__dScelta = null;
+      el.__dConfScelta = {};
       rifai();
     });
   });
@@ -265,7 +271,113 @@ function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
      calendario, e la voce vecchia deve morire da sola */
   const mezzanotte = new Date();
   mezzanotte.setHours(0, 0, 0, 0);
+  /* le chiavi di ALTRE mezzanotti sono consultazioni di giorni passati:
+     su una plancia sempre accesa restavano in memoria per sempre, coi
+     loro array di punti GPS dentro (revisore 9/12) */
+  Object.keys(el.__dCache).forEach((vecchia) => {
+    if (vecchia.split('|')[2] !== String(mezzanotte.getTime())) delete el.__dCache[vecchia];
+  });
   const k = ent + '|' + giorno + '|' + mezzanotte.getTime();
+
+  /* IL CONFRONTO (2/12: "Mattia e mamma hanno fatto lo stesso tragitto e
+     volevo fare un confronto"): le faccine degli altri, da accendere per
+     vedere la loro giornata accanto a questa, ognuna sulla sua corsia.
+     La giornata dell'altro va nella stessa dispensa del diario, cosi'
+     aprire il suo non ricalcola niente. */
+  if (!Array.isArray(el.__dConfronto)) el.__dConfronto = [];
+  /* la voce scelta DI OGNUNO nel confronto (9/12: "selezionare il tracciato
+     come il primo"): entita' -> partenza della voce toccata nel SUO elenco */
+  if (!el.__dConfScelta) el.__dConfScelta = {};
+  carta.__confAccesi = el.__dConfronto;   // le loro facce restano in mappa
+  const altri = mappaRighe(config)
+    .filter((r) => r.entity.indexOf('zone.') !== 0 && r.entity !== ent && hass.states[r.entity]);
+  /* una COLONNA per ogni faccina accesa (9/12: "2 menu di fianco"): il suo
+     elenco di voci accanto a quello del protagonista, con la sua scelta */
+  const colonneConf = [];
+  if (altri.length) {
+    const rigaConf = document.createElement('div');
+    rigaConf.className = 'conf-riga';
+    const scritta = document.createElement('span');
+    scritta.textContent = P.confronta || 'Confronta con';
+    rigaConf.appendChild(scritta);
+    altri.forEach((r) => {
+      const stA = hass.states[r.entity];
+      const nomeA = stA.attributes.friendly_name || r.entity;
+      const colA = mappaColore(r.colore, carta.dentro, MAPPA_PRINCIPALE);
+      const fotoA = r.foto || stA.attributes.entity_picture;
+      const acceso = el.__dConfronto.indexOf(r.entity) !== -1;
+      const chip = document.createElement('button');
+      chip.className = 'conf-chip' + (acceso ? ' scelta' : '');
+      chip.title = nomeA;
+      chip.style.backgroundColor = colA;
+      if (fotoA) chip.style.backgroundImage = "url('" + fotoA + "')";
+      else chip.textContent = nomeA.charAt(0).toUpperCase();
+      chip.addEventListener('click', () => {
+        const dove = el.__dConfronto.indexOf(r.entity);
+        if (dove === -1) el.__dConfronto.push(r.entity);
+        else {
+          el.__dConfronto.splice(dove, 1);
+          delete el.__dConfScelta[r.entity];
+        }
+        // la faccia di chi e' nel confronto va accesa SUBITO sulla mappa,
+        // prima del ridisegno delle entita'
+        carta.__confAccesi = el.__dConfronto;
+        rifai();
+      });
+      rigaConf.appendChild(chip);
+      if (!acceso) return;
+      const kA = r.entity + '|' + giorno + '|' + mezzanotte.getTime();
+      let voceA = el.__dCache[kA];
+      if (voceA && voceA.stato === 'guasto' && Date.now() - voceA.quando > 30000) voceA = null;
+      if (!voceA) {
+        el.__dCache[kA] = { stato: 'leggo' };
+        datiDiario(hass, config, r, giorno).then((dati) => {
+          el.__dCache[kA] = { stato: 'pronto', dati: dati, quando: Date.now() };
+          rifai();
+        }).catch((e) => {
+          console.warn('[mappa-persone] confronto non letto:', e);
+          el.__dCache[kA] = { stato: 'guasto', quando: Date.now() };
+          rifai();
+          // su una plancia ferma nessuno ridisegna: il ritentativo se lo
+          // programma da solo, appena dopo i trenta secondi del guasto
+          setTimeout(rifai, 31000);
+        });
+      } else if (voceA.stato === 'pronto') {
+        if (giorno === 0 && !voceA.rileggo && Date.now() - voceA.quando > 120000) {
+          // anche la giornata di OGGI dell'altro cresce: stessa rilettura
+          // di nascosto del protagonista, col suo lucchetto
+          voceA.rileggo = true;
+          datiDiario(hass, config, r, giorno).then((dati) => {
+            el.__dCache[kA] = { stato: 'pronto', dati: dati, quando: Date.now() };
+            rifai();
+          }).catch(() => { voceA.rileggo = false; });
+        }
+      }
+      const vA = el.__dCache[kA];
+      /* la voce scelta dell'altro deve esistere ancora (i suoi dati di
+         oggi si rinnovano), come quella del protagonista */
+      if (vA && vA.stato === 'pronto' && el.__dConfScelta[r.entity]
+        && !vA.dati.voci.some((x) => x.tipo !== 'buco' && x.da === el.__dConfScelta[r.entity])) {
+        delete el.__dConfScelta[r.entity];
+      }
+      colonneConf.push({
+        ent: r.entity,
+        nome: nomeA,
+        foto: fotoA,
+        col: colA,
+        scosto: Number(mappaSua(r, 'scosto', MAPPA_SUE)),
+        profilo: mappaSua(r, 'profilo', MAPPA_SUE),
+        stato: vA ? vA.stato : 'leggo',
+        dati: vA && vA.stato === 'pronto' ? vA.dati : null,
+        scelta: el.__dConfScelta[r.entity] || null,
+      });
+    });
+    corpo.appendChild(rigaConf);
+  }
+  /* al disegno sulla mappa vanno solo le giornate gia' lette */
+  const confronti = colonneConf
+    .filter((c) => c.stato === 'pronto' && c.dati)
+    .map((c) => ({ dati: c.dati, col: c.col, scosto: c.scosto, scelta: c.scelta }));
   let voce = el.__dCache[k];
   // un guasto non e' per sempre: dopo mezzo minuto si riprova
   if (voce && voce.stato === 'guasto' && Date.now() - voce.quando > 30000) voce = null;
@@ -292,43 +404,58 @@ function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
     }).catch(() => { voce.rileggo = false; });
   }
 
-  const lista = document.createElement('div');
-  lista.className = 'diario-voci';
-  if (voce.stato === 'leggo') {
-    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.leggo || 'Leggo il giorno...') + '</div>';
-  } else if (voce.stato === 'guasto') {
-    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.nonLetto || 'Storico non letto') + '</div>';
-  } else if (!voce.dati.voci.length) {
-    pulisciDiario(carta);
-    lista.innerHTML = '<div class="diario-nota">' + mappaSalta(P.fermoTutto || 'Nessun movimento') + '</div>';
-  } else {
-    // la voce scelta deve esistere ancora (i dati di oggi si rinnovano)
-    if (el.__dScelta && !voce.dati.voci.some((v) => v.tipo !== 'buco' && v.da === el.__dScelta)) {
-      el.__dScelta = null;
-    }
-    disegnaDiario(carta, voce.dati, col, el.__dScelta,
-      Number(mappaSua(riga, 'scosto', MAPPA_SUE)), D);
-    voce.dati.voci.forEach((v) => {
-      const r = document.createElement('div');
-      r.className = 'diario-voce ' + v.tipo;
-      if (v.tipo !== 'buco' && v.da === el.__dScelta) {
-        r.classList.add('scelta');
-        r.style.boxShadow = 'inset 0 0 0 1.5px ' + col;
+  /* L'ELENCO, UNO PER COLONNA (9/12: "si dovrebbe aprire anche per la
+     seconda persona il menu... quindi 2 menu di fianco"): la colonna del
+     protagonista e una per ogni faccina accesa, ognuna col suo elenco e la
+     sua voce scelta. Su uno schermo stretto le colonne si impilano da sole
+     (flex-wrap nel CSS), cosi' sui telefoni restano leggibili. */
+  const faCapo = (nome, colC, foto) => {
+    const capo = document.createElement('div');
+    capo.className = 'diario-col-capo';
+    const faccia = document.createElement('span');
+    faccia.className = 'col-faccia';
+    faccia.style.backgroundColor = colC;
+    if (foto) faccia.style.backgroundImage = "url('" + foto + "')";
+    else faccia.textContent = (nome || '?').charAt(0).toUpperCase();
+    const chi = document.createElement('b');
+    chi.textContent = nome;
+    capo.appendChild(faccia);
+    capo.appendChild(chi);
+    return capo;
+  };
+  const faNota = (testo) => {
+    const n = document.createElement('div');
+    n.className = 'diario-voci';
+    n.innerHTML = '<div class="diario-nota">' + mappaSalta(testo) + '</div>';
+    return n;
+  };
+  /* le voci di UNA giornata: `prendi` dice qual e' la voce scelta, `tocca`
+     riceve il tocco. Il protagonista e le colonne del confronto riusano
+     lo stesso disegno, ognuno col suo colore e il suo mezzo. */
+  const faVoci = (dd, colV, profilo, prendi, tocca) => {
+    const vl = document.createElement('div');
+    vl.className = 'diario-voci';
+    dd.voci.forEach((v) => {
+      const rv = document.createElement('div');
+      rv.className = 'diario-voce ' + v.tipo;
+      if (v.tipo !== 'buco' && v.da === prendi()) {
+        rv.classList.add('scelta');
+        rv.style.boxShadow = 'inset 0 0 0 1.5px ' + colV;
       }
       const quando = mappaOra(v.da) + ' – ' + mappaOra(v.a);
       if (v.tipo === 'sosta') {
-        r.innerHTML = '<span class="diario-palla">' + mappaSalta(v.segno) + '</span>'
+        rv.innerHTML = '<span class="diario-palla">' + mappaSalta(v.segno) + '</span>'
           + '<div><div class="quando">' + quando + '</div>'
           + '<div class="cosa"><b>' + mappaSalta(v.nome || P.sosta || 'Sosta') + '</b>'
           + ' &middot; ' + durata(v.da, v.a) + '</div></div>';
       } else if (v.tipo === 'viaggio') {
-        r.innerHTML = '<span class="diario-palla mezzo" style="color:' + col + '">'
-          + '<ha-icon icon="' + iconaMezzo(mappaSua(riga, 'profilo', MAPPA_SUE)) + '"></ha-icon></span>'
+        rv.innerHTML = '<span class="diario-palla mezzo" style="color:' + colV + '">'
+          + '<ha-icon icon="' + iconaMezzo(profilo) + '"></ha-icon></span>'
           + '<div><div class="quando">' + quando + '</div>'
           + '<div class="cosa">' + mappaSalta(P.viaggio || 'Viaggio')
           + ' &middot; ' + durata(v.da, v.a) + ' &middot; ' + kmScritti(v.km) + '</div></div>';
       } else {
-        r.innerHTML = '<span class="diario-palla muto"><ha-icon icon="mdi:cellphone-off"></ha-icon></span>'
+        rv.innerHTML = '<span class="diario-palla muto"><ha-icon icon="mdi:cellphone-off"></ha-icon></span>'
           + '<div><div class="quando">' + quando + '</div>'
           + '<div class="cosa">' + mappaSalta(P.muto || 'Telefono muto')
           + ' &middot; ' + durata(v.da, v.a) + '</div></div>';
@@ -337,30 +464,105 @@ function diarioCorpo(el, corpo, carta, hass, config, riga, D, col) {
          (gli altri diventano un'ombra) e mostra i suoi puntini GPS; una
          sosta mostra i suoi puntini e la mappa le va addosso. Un secondo
          tocco spegne e riaccende la giornata intera. */
-      if (v.tipo !== 'buco') {
-        r.addEventListener('click', () => {
-          if (el.__dScelta === v.da) {
-            el.__dScelta = null;
-            inquadraDiario(carta);
-          } else {
-            el.__dScelta = v.da;
-            centraDiario(carta, v);
-          }
-          rifai();
-        });
-      }
-      lista.appendChild(r);
+      if (v.tipo !== 'buco') rv.addEventListener('click', () => tocca(v));
+      vl.appendChild(rv);
     });
-    if (voce.dati.totale) {
-      const t = voce.dati.totale;
+    if (dd.totale) {
+      const t = dd.totale;
       const f = document.createElement('div');
       f.className = 'diario-totale';
       f.textContent = kmScritti(t.km) + ' · ' + t.minuti + ' min ' + (P.inViaggio || 'in viaggio')
         + ' · ' + (P.soste ? P.soste(t.soste) : t.soste + ' soste');
-      lista.appendChild(f);
+      vl.appendChild(f);
     }
+    return vl;
+  };
+
+  const colonne = document.createElement('div');
+  colonne.className = 'diario-colonne';
+  const colProta = document.createElement('div');
+  colProta.className = 'diario-col';
+  if (colonneConf.length) {
+    /* con due o piu' menu ogni colonna dice DI CHI e' (9/12): faccia e nome
+       in testa, se no andata e ritorno di due persone si confondono */
+    const stP = hass.states[ent];
+    colProta.appendChild(faCapo(
+      (stP && stP.attributes.friendly_name) || ent, col,
+      riga.foto || (stP && stP.attributes.entity_picture)));
   }
-  corpo.appendChild(lista);
+  if (voce.stato === 'leggo') {
+    colProta.appendChild(faNota(P.leggo || 'Leggo il giorno...'));
+  } else if (voce.stato === 'guasto') {
+    colProta.appendChild(faNota(P.nonLetto || 'Storico non letto'));
+  } else if (!voce.dati.voci.length) {
+    /* solo se c'e' davvero qualcosa da togliere: chiamata a ogni respiro
+       di HA, azzerava anche la firma dei confronti e le loro corsie si
+       smontavano e rimontavano di continuo (revisore 9/12) */
+    if (carta.__diarioStrato) pulisciDiario(carta);
+    colProta.appendChild(faNota(P.fermoTutto || 'Nessun movimento'));
+  } else {
+    // la voce scelta deve esistere ancora (i dati di oggi si rinnovano)
+    if (el.__dScelta && !voce.dati.voci.some((v) => v.tipo !== 'buco' && v.da === el.__dScelta)) {
+      el.__dScelta = null;
+    }
+    disegnaDiario(carta, voce.dati, col, el.__dScelta,
+      Number(mappaSua(riga, 'scosto', MAPPA_SUE)), D);
+    colProta.appendChild(faVoci(voce.dati, col, mappaSua(riga, 'profilo', MAPPA_SUE),
+      () => el.__dScelta,
+      (v) => {
+        if (el.__dScelta === v.da) {
+          el.__dScelta = null;
+          inquadraDiario(carta);
+        } else {
+          el.__dScelta = v.da;
+          centraDiario(carta, v);
+        }
+        rifai();
+      }));
+  }
+  colonne.appendChild(colProta);
+  colonneConf.forEach((c) => {
+    const colonna = document.createElement('div');
+    colonna.className = 'diario-col';
+    colonna.appendChild(faCapo(c.nome, c.col, c.foto));
+    if (c.stato === 'leggo') colonna.appendChild(faNota(P.leggo || 'Leggo il giorno...'));
+    else if (c.stato === 'guasto') colonna.appendChild(faNota(P.nonLetto || 'Storico non letto'));
+    else if (!c.dati.voci.length) colonna.appendChild(faNota(P.fermoTutto || 'Nessun movimento'));
+    else {
+      colonna.appendChild(faVoci(c.dati, c.col, c.profilo,
+        () => el.__dConfScelta[c.ent],
+        (v) => {
+          if (el.__dConfScelta[c.ent] === v.da) {
+            delete el.__dConfScelta[c.ent];
+            inquadraDiario(carta);
+          } else {
+            el.__dConfScelta[c.ent] = v.da;
+            centraDiario(carta, v);
+          }
+          rifai();
+        }));
+    }
+    colonne.appendChild(colonna);
+  });
+  /* il pannello si allarga solo quando i menu sono due o piu' */
+  el.classList.toggle('doppio', colonneConf.length > 0);
+  corpo.appendChild(colonne);
+  /* il confronto si disegna DOPO il diario, per ultimo: disegnato prima,
+     la pulizia dentro disegnaDiario lo cancellava a ogni zoom o tocco
+     (trovato dal revisore il 2/12) */
+  const mioScosto = Number(mappaSua(riga, 'scosto', MAPPA_SUE));
+  /* l'ultimo giro buono si mette da parte: e' quello che `tieniDiario`
+     ridisegna quando la tendina si chiude o si torna all'elenco */
+  if (voce.stato === 'pronto') {
+    carta.__dVivo = {
+      dati: voce.dati.voci.length ? voce.dati : null,
+      col: col,
+      scelta: el.__dScelta,
+      scosto: mioScosto,
+      confronti: confronti,
+    };
+  }
+  disegnaConfronti(carta, confronti, mioScosto, D);
 }
 
 export function disegnaPannello(carta, hass, config, D) {
@@ -371,13 +573,20 @@ export function disegnaPannello(carta, hass, config, D) {
   let el = dentro.querySelector(':scope > .pannello');
   let bottone = dentro.querySelector(':scope > .pannello-apri');
 
-  /* FUORI DAL DIARIO si esce da qui: la mappa torna di tutti e si riquadra
-     sul vivo. Vale per il cambio di linguetta, il pannello chiuso e il
-     pannello spento del tutto. */
+  /* FUORI DAL DIARIO si esce SOLO da qui, cioe' dalla casetta sulla mappa
+     o dal pannello spento del tutto: la mappa torna di tutti e si riquadra
+     sul vivo. Chiudere la tendina o tornare all'elenco NON passa piu' di
+     qua (2/12, Gabriele: "chiudo la tendina e la mappa rimane"). */
   const chiudiDiario = () => {
     if (!carta.modoDiario) return;
     carta.modoDiario = null;
+    carta.__confAccesi = null;
+    carta.__dVivo = null;
     pulisciDiario(carta);
+    /* dimenticare il giorno inquadrato: rientrando nel diario la mappa
+       deve riquadrarlo (e rimettere `mosso`), se no restava appesa al
+       vivo. NON sta in pulisciDiario: li' scatterebbe a ogni zoom. */
+    carta.__diarioBase = '';
     carta.mosso = false;
     carta.inquadra();
     /* le persone nascoste dal diario devono RICOMPARIRE SUBITO, non al
@@ -386,6 +595,28 @@ export function disegnaPannello(carta, hass, config, D) {
        rigira in tondo: al secondo passaggio modoDiario e' gia' null. */
     if (carta.ridipingi) setTimeout(carta.ridipingi, 0);
   };
+
+  /* IL DIARIO CHE RESTA (2/12: "deve ricordare l'ultima entita' che ho
+     selezionato"): a tendina chiusa, o tornati all'elenco, la giornata
+     dell'ultima persona aperta resta disegnata. Qui la si RIDISEGNA con
+     l'ultimo giro buono, perche' le corsie sono in pixel e a ogni zoom
+     vanno rifatte - e a pannello chiuso non c'e' nessun diarioCorpo a
+     farlo. Con la stessa firma non costa niente. */
+  const tieniDiario = () => {
+    const v = carta.__dVivo;
+    if (!carta.modoDiario || !v) return;
+    if (v.dati) disegnaDiario(carta, v.dati, v.col, v.scelta, v.scosto, D);
+    disegnaConfronti(carta, v.confronti, v.scosto, D);
+  };
+
+  /* il tocco sulla casetta: via il diario, la mappa torna di tutti e il
+     pannello, se e' aperto su una persona, torna all'elenco */
+  carta.aCasa = () => {
+    const ap = dentro.querySelector(':scope > .pannello');
+    if (ap) ap.__vista = null;
+    chiudiDiario();
+  };
+  if (carta.mostraCasa) carta.mostraCasa(!!carta.modoDiario);
 
   if (config.pannello === false) {
     if (el) el.remove();
@@ -408,6 +639,8 @@ export function disegnaPannello(carta, hass, config, D) {
     if (aperto.__vista !== ent) {
       aperto.__dGiorno = 0;
       aperto.__dScelta = null;
+      aperto.__dConfronto = null;
+      aperto.__dConfScelta = null;
     }
     aperto.__vista = ent;
     aperto.__sotto = 'diario';
@@ -415,7 +648,7 @@ export function disegnaPannello(carta, hass, config, D) {
   };
 
   if (chiuso()) {
-    chiudiDiario();
+    tieniDiario();
     if (el) el.remove();
     if (!bottone) {
       bottone = document.createElement('button');
@@ -532,10 +765,15 @@ export function disegnaPannello(carta, hass, config, D) {
     b.classList.toggle('scelta', b.getAttribute('data-t') === el.__tab);
   });
   el.classList.toggle('largo', !!el.__vista && el.__tab === 'persone');
+  /* la larghezza doppia e' solo della pagina Diario: fuori di li' (elenco,
+     zone, Info) si torna normali; dentro, la rimette diarioCorpo */
+  if (el.__tab !== 'persone' || !el.__vista || el.__sotto === 'info') el.classList.remove('doppio');
   el.classList.toggle('alto', el.__foglio === 'alto');
   el.classList.toggle('giu', el.__foglio === 'giu');
-  // il modo diario vive solo nella pagina della persona, sotto-linguetta Diario
-  if (el.__tab !== 'persone' || !el.__vista || el.__sotto === 'info') chiudiDiario();
+  /* fuori dalla pagina Diario (elenco, zone, Info) il diario NON si spegne
+     piu': resta sulla mappa, ridisegnato qui, finche' la casetta non lo
+     toglie (2/12: "apro la tendina, clicco mamma, chiudo: la mappa rimane") */
+  if (el.__tab !== 'persone' || !el.__vista || el.__sotto === 'info') tieniDiario();
   el.querySelector('.pannello-chiudi').title = P.chiudi || 'Nascondi il pannello';
 
   const corpo = el.querySelector('.pannello-corpo');
@@ -585,6 +823,8 @@ export function disegnaPannello(carta, hass, config, D) {
         if (el.__vista !== ent) {
           el.__dGiorno = 0;
           el.__dScelta = null;
+          el.__dConfronto = null;
+          el.__dConfScelta = null;
         }
         el.__vista = ent;
         el.__sotto = 'diario';

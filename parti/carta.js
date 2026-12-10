@@ -29,7 +29,13 @@ export async function caricaLeaflet() {
       const s = document.createElement('script');
       s.src = MAPPA_BASE + 'leaflet.js';
       s.onload = () => ok(window.L);
-      s.onerror = () => no(new Error('leaflet.js non caricato'));
+      s.onerror = () => {
+        /* il rifiuto NON resta in cache: col box irraggiungibile per un
+           attimo all'apertura, la scheda restava rotta fino al ricaricamento
+           della pagina anche a rete tornata (revisore 9/12) */
+        window.__mappaPersoneLeaflet = null;
+        no(new Error('leaflet.js non caricato'));
+      };
       document.head.appendChild(s);
     });
   }
@@ -40,6 +46,9 @@ export async function caricaLeaflet() {
 export async function foglioLeaflet() {
   if (mappaFoglio === null) {
     const r = await fetch(MAPPA_BASE + 'leaflet.css');
+    /* un 404/500 metteva il CORPO DELL'ERRORE in cache per sempre e la
+       mappa si disegnava rotta senza dire niente (revisore 9/12) */
+    if (!r.ok) throw new Error('leaflet.css non caricato: ' + r.status);
     mappaFoglio = await r.text();
   }
   return mappaFoglio;
@@ -115,6 +124,7 @@ export class Carta {
     this._sfondi(sfondo);
     this._mirino(suCentra);
     this._slega(alloZoom);
+    this._casa();
 
     // Appena la sposti a mano, la mappa smette di riquadrare da sola. Attenzione:
     // anche l'inquadratura NOSTRA fa scattare 'zoomstart', e senza la guardia la
@@ -288,6 +298,41 @@ export class Carta {
       },
     });
     new Slega({ position: 'topleft' }).addTo(this.mappa);
+  }
+
+  /**
+   * LA CASETTA (2/12, Gabriele: "clicco home che manca e rimane solo con le
+   * icone"): il diario adesso resta disegnato anche a pannello chiuso, e
+   * questo e' l'unico tasto che lo spegne davvero. Compare sotto gli altri
+   * solo quando un diario e' acceso; il tocco lo dice al pannello
+   * (`aCasa`), che pulisce e ridà la mappa di tutti.
+   */
+  _casa() {
+    const L = this.L;
+    const io = this;
+    const Casa = L.Control.extend({
+      onAdd: () => {
+        const box = L.DomUtil.create('div', 'leaflet-bar mappa-casa');
+        io._casaBox = box;
+        box.style.display = 'none';
+        const a = L.DomUtil.create('a', '', box);
+        a.href = '#';
+        a.title = io.D.tornaTutti || 'Chiudi il diario';
+        a.setAttribute('role', 'button');
+        L.DomEvent.on(a, 'click', (ev) => {
+          L.DomEvent.stop(ev);
+          if (io.aCasa) io.aCasa();
+        });
+        L.DomEvent.disableClickPropagation(box);
+        return box;
+      },
+    });
+    new Casa({ position: 'topleft' }).addTo(this.mappa);
+  }
+
+  /** la casetta si vede solo quando c'e' un diario da spegnere */
+  mostraCasa(si) {
+    if (this._casaBox) this._casaBox.style.display = si ? '' : 'none';
   }
 
   /** torna a inquadrare quello che le si da', anche se l'utente aveva spostato */

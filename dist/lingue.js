@@ -43,6 +43,7 @@ const IT = {
   /* l'interruttore dei gruppi e il pannello, come la mappa di HA 2026 */
   slega: 'Chiudi il gruppo in una faccia',
   riuni: 'Apri il gruppo',
+  tornaTutti: 'Chiudi il diario e torna a tutti',
   pannello: {
     persone: 'Persone',
     zone: 'Zone',
@@ -51,7 +52,6 @@ const IT = {
     chiudi: 'Nascondi il pannello',
     apri: 'Apri il pannello',
     torna: "Torna all'elenco",
-    sensori: 'Altri sensori',
     diario: 'Diario',
     info: 'Info',
     oggi: 'Oggi',
@@ -63,6 +63,7 @@ const IT = {
     viaggio: 'Viaggio',
     muto: 'Telefono muto',
     inViaggio: 'in viaggio',
+    confronta: 'Confronta con',
     soste: (n) => (n === 1 ? '1 sosta' : n + ' soste'),
   },
 
@@ -209,6 +210,7 @@ const EN = {
   rifaiMaps: 'Redo this route in Maps',
   slega: 'Close the group into one face',
   riuni: 'Open the group',
+  tornaTutti: 'Close the diary and show everyone',
   pannello: {
     persone: 'People',
     zone: 'Zones',
@@ -217,7 +219,6 @@ const EN = {
     chiudi: 'Hide the panel',
     apri: 'Open the panel',
     torna: 'Back to the list',
-    sensori: 'Other sensors',
     diario: 'Journal',
     info: 'Info',
     oggi: 'Today',
@@ -229,6 +230,7 @@ const EN = {
     viaggio: 'Trip',
     muto: 'Phone silent',
     inViaggio: 'on the road',
+    confronta: 'Compare with',
     soste: (n) => (n === 1 ? '1 stop' : n + ' stops'),
   },
 

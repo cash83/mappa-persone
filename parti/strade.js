@@ -906,8 +906,8 @@ function sfoltisci(grezzi) {
 /* -------------------------------------------------------- le due richieste */
 
 /** la traccia agganciata alla via, a pezzi da cento punti */
-async function aggancia(punti, profilo, giro) {
-  if (IN_USO.senzaAggancio) return agganciaConPercorsi(punti, profilo, giro);
+async function aggancia(punti, profilo, giro, esito) {
+  if (IN_USO.senzaAggancio) return agganciaConPercorsi(punti, profilo, giro, esito);
   try {
     return await agganciaConTraccia(punti, profilo);
   } catch (e) {
@@ -924,7 +924,7 @@ async function aggancia(punti, profilo, giro) {
        20 km. Chi ha un piano con l'aggancio continua a usarlo. */
     if (!/403/.test(String(e && e.message))) throw e;
     IN_USO.senzaAggancio = true;
-    return agganciaConPercorsi(punti, profilo, giro);
+    return agganciaConPercorsi(punti, profilo, giro, esito);
   }
 }
 
@@ -977,23 +977,32 @@ function unisci(g) {
  * delle sue tappe; se sfora si richiede con tappe normali (l'inversione e'
  * permessa), e se sfora ancora resta la riga fra le tappe.
  */
-async function fettaBuona(fetta, profilo, linea, giro) {
+async function fettaBuona(fetta, profilo, linea, giro, esito) {
   const tappe = fetta.map((p) => [p[0], p[1]]);
   const filo = lunghezza(tappe);
   const tetto = filo * (CORSA_GIRO / 100) + CORSA_EXTRA;
+  /* `rotto` dice se la riga finale nasce da un ERRORE DI RETE e non da un
+     rifiuto vero del calcolatore: in quel caso il chiamante deve sapere che
+     il viaggio e' guasto, se no finiva in dispensa per tre giorni con i
+     fili fra i pallini (revisore 9/12) */
+  let rotto = false;
   if (!linea || linea.length < 2 || lunghezza(linea) > tetto) {
     try {
       linea = unisci(await rotte(fetta, profilo, null, false));
+      rotto = false;
     } catch (e) {
       linea = null;
+      rotto = true;
     }
   }
   /* e prima della riga, da pullman: vedi il ripescaggio dei buchi */
   if (profilo === 'auto' && (!linea || linea.length < 2 || lunghezza(linea) > tetto)) {
     try {
       linea = unisci(await rotte(fetta, 'bus', null, false));
+      rotto = false;
     } catch (e) {
       linea = null;
+      rotto = true;
     }
   }
   /* LA SECONDA CHANCE: il tetto dei buchi. Il 09/10 il pullman di Mattia
@@ -1005,11 +1014,14 @@ async function fettaBuona(fetta, profilo, linea, giro) {
      anche cosi' (1084), e gli speroni senza letture li toglie senzaSperoni. */
   if (linea && linea.length >= 2 && lunghezza(linea) > tetto && giro
     && lunghezza(linea) <= filo * (giro / 100) + BUCO_EXTRA) return linea;
-  if (!linea || linea.length < 2 || lunghezza(linea) > tetto) linea = tappe;
+  if (!linea || linea.length < 2 || lunghezza(linea) > tetto) {
+    if (rotto && esito) esito.guasto = true;
+    linea = tappe;
+  }
   return linea;
 }
 
-async function agganciaConPercorsi(punti, profilo, giro) {
+async function agganciaConPercorsi(punti, profilo, giro, esito) {
   const tappe = tappeDiCorsa(punti);
   const fuori = [];
   for (let i = 0; i < tappe.length - 1; i += TAPPE - 1) {
@@ -1021,7 +1033,7 @@ async function agganciaConPercorsi(punti, profilo, giro) {
     } catch (e) {
       linea = null;
     }
-    linea = await fettaBuona(fetta, profilo, linea, giro);
+    linea = await fettaBuona(fetta, profilo, linea, giro, esito);
     linea.forEach((c) => fuori.push(c));
   }
   return fuori.length > 1 ? fuori : null;
@@ -1382,7 +1394,9 @@ async function inFlusso(fare, profilo, letture, giro) {
     }
     const linea = [];
     for (const gamba of gambe) {
-      (await fettaBuona(gamba.tappe, profilo, gamba.via && gamba.via.length > 1 ? gamba.via : null, giro)).forEach((c) => linea.push(c));
+      const esito = { guasto: false };
+      (await fettaBuona(gamba.tappe, profilo, gamba.via && gamba.via.length > 1 ? gamba.via : null, giro, esito)).forEach((c) => linea.push(c));
+      if (esito.guasto) guasto = true;
     }
     s.via = linea.length > 1 ? linea : null;
   }
@@ -2125,7 +2139,12 @@ async function pezzoDaBlocco(blocco, o) {
       g = pezzo.via || null;
     } else {
       try {
-        g = await aggancia(pezzo.punti, profilo, o.giro);
+        /* anche il guasto SILENZIOSO conta: una fetta ripiegata sulla riga
+           per un errore di rete dentro fettaBuona non lanciava niente, e il
+           viaggio finiva in dispensa come buono (revisore 9/12) */
+        const esito = { guasto: false };
+        g = await aggancia(pezzo.punti, profilo, o.giro, esito);
+        if (esito.guasto) guasto = true;
       } catch (e) {
         g = null;
         guasto = true;
@@ -2186,6 +2205,7 @@ export async function agganciaStrade(punti, o, quandoPronto) {
   const blocchi = viaggi(punti, o.fermo, o.pausa);
   const risultati = new Array(blocchi.length).fill(null);
   let prossimo = 0;
+  let rotta = false;   // un blocco e' saltato del tutto: giro incompleto
 
   const lavora = async () => {
     while (prossimo < blocchi.length) {
@@ -2204,6 +2224,7 @@ export async function agganciaStrade(punti, o, quandoPronto) {
           if (k && risultati[i] && !risultati[i].guasto) ricorda(k, risultati[i]);
         } catch (e) {
           console.warn('[mappa-persone] aggancio non riuscito:', e);
+          rotta = true;
         }
       }
       if (quandoPronto) quandoPronto(risultati.filter(Boolean));
@@ -2216,6 +2237,15 @@ export async function agganciaStrade(punti, o, quandoPronto) {
 
   const pezzi = risultati.filter(Boolean);
   const fuori = pezzi.length ? pezzi : null;
-  MEMORIA.set(chiave, fuori);
+  /* in MEMORIA solo i giri VENUTI BENE: un guasto o un blocco saltato
+     restavano appesi alla chiave (stabile a viaggio finito) fino al
+     ricaricamento della pagina, senza mai un nuovo tentativo. E un tetto
+     come RISPOSTE: la chiave cambia a ogni lettura nuova in movimento, e
+     ogni voce contiene le polilinee di tutta la giornata - su una plancia
+     accesa tutto il giorno la memoria cresceva senza limite (revisore 9/12) */
+  if (!rotta && !pezzi.some((z) => z && z.guasto)) {
+    MEMORIA.set(chiave, fuori);
+    if (MEMORIA.size > 60) MEMORIA.delete(MEMORIA.keys().next().value);
+  }
   return fuori;
 }

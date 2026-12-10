@@ -1,13 +1,13 @@
 import {
   MAPPA_AGGANCIO, MAPPA_ORE, MAPPA_RILEGGI, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.105';
-import { MAPPA_STILE } from './stile.js?v=3.3.105';
-import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.105';
-import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.105';
-import { agganciaStrade } from './strade.js?v=3.3.105';
-import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.105';
-import { parla } from './lingue.js?v=3.3.105';
-import { disegnaPannello } from './pannello.js?v=3.3.105';
+} from './costanti.js?v=3.3.114';
+import { MAPPA_STILE } from './stile.js?v=3.3.114';
+import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.114';
+import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.114';
+import { agganciaStrade } from './strade.js?v=3.3.114';
+import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.114';
+import { parla } from './lingue.js?v=3.3.114';
+import { disegnaPannello } from './pannello.js?v=3.3.114';
 
 /**
  * LA SCHEDA. Tiene insieme i due pezzi e parla con Home Assistant: riceve la
@@ -49,7 +49,11 @@ function inAnteprima(chi) {
  * minuti dopo. Da fuori sembrava un interruttore rotto.
  */
 function firmaFonti(config) {
-  return [Number(config.ore) || 0].concat(
+  /* anche `scie` e' una fonte: su "Solo nel Diario" lo storico non si legge
+     affatto. Senza, l'interruttore sembrava rotto nei due sensi: spento, le
+     scie restavano a vista fino al giro dei cinque minuti; riacceso, la
+     mappa restava vuota perche' nessuno rileggeva (revisore 9/12). */
+  return [Number(config.ore) || 0, config.scie || ''].concat(
     mappaRighe(config).map((r) => r.entity + '=' + (mappaSua(r, 'usa_indirizzo', MAPPA_SUE) ? 1 : 0)),
   ).join(',');
 }

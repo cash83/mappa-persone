@@ -15,8 +15,11 @@ Cosa fa, in ordine:
  - ricontrolla gli accenti inversi in tutti i pezzi (due trappole gia' pagate);
  - rifa' `dist/` con `costruisci.py`, che appiattisce gli import e ci appiccica
    `?v=<versione>` (senza, il browser continua a servire i pezzi vecchi);
- - svuota la cartella sul box e ci copia dentro `dist/`;
- - toglie le sottocartelle rimaste dalle installazioni vecchie (`parti/`, `dist/`).
+ - copia `dist/` SOPRA la cartella del box (non la svuota: un pezzo rinominato
+   o tolto da `parti/` resta sul box come file orfano - innocuo, perche' i
+   moduli si caricano per import espliciti con `?v=`, ma da ricordare);
+ - toglie le sottocartelle rimaste dalle installazioni vecchie (`parti/`, `dist/`)
+   e i `.gz` avanzati.
 """
 import io
 import os

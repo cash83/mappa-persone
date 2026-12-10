@@ -49,7 +49,11 @@ function inAnteprima(chi) {
  * minuti dopo. Da fuori sembrava un interruttore rotto.
  */
 function firmaFonti(config) {
-  return [Number(config.ore) || 0].concat(
+  /* anche `scie` e' una fonte: su "Solo nel Diario" lo storico non si legge
+     affatto. Senza, l'interruttore sembrava rotto nei due sensi: spento, le
+     scie restavano a vista fino al giro dei cinque minuti; riacceso, la
+     mappa restava vuota perche' nessuno rileggeva (revisore 9/12). */
+  return [Number(config.ore) || 0, config.scie || ''].concat(
     mappaRighe(config).map((r) => r.entity + '=' + (mappaSua(r, 'usa_indirizzo', MAPPA_SUE) ? 1 : 0)),
   ).join(',');
 }

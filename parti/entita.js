@@ -157,7 +157,11 @@ export function disegnaEntita(carta, hass, config, storia, strade) {
 
   mappaRighe(config).forEach((riga, i) => {
     const ent = riga.entity;
-    if (carta.modoDiario && ent.indexOf('zone.') !== 0 && ent !== carta.modoDiario) return;
+    /* nel modo diario restano la persona aperta, le zone e CHI E' NEL
+       CONFRONTO (2/12: "dove icona di mamma? deve esserci nella mappa"):
+       di questi ultimi si disegna la faccia viva, la scia la fa il diario */
+    if (carta.modoDiario && ent.indexOf('zone.') !== 0 && ent !== carta.modoDiario
+      && (carta.__confAccesi || []).indexOf(ent) === -1) return;
     const st = hass.states[ent];
     if (!st) return;
     const lat = Number(st.attributes.latitude);
@@ -1159,8 +1163,11 @@ export function firmaEntita(hass, config) {
          precisione e il cartellino dice "A casa" o "Fuori", e quelle due cose
          cambiano anche stando fermi. Senza, l'alone restava della misura di
          prima e il cartellino diceva ancora "Fuori" da dentro casa. */
+      /* e il RAGGIO delle zone: allargato dall'interfaccia di HA, il cerchio
+         (e la foto, dimensionata su di lui) restava della misura vecchia
+         finche' qualcuno non si muoveva (revisore 9/12) */
       return e + ':' + a.latitude + ',' + a.longitude + ',' + a.entity_picture
-        + ',' + a.gps_accuracy + ',' + s.state;
+        + ',' + a.gps_accuracy + ',' + a.radius + ',' + s.state;
     })
     .join('|');
 }

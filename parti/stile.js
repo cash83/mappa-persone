@@ -1,4 +1,4 @@
-import { MAPPA_ICONA_CENTRA, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js';
+import { MAPPA_ICONA_CASA, MAPPA_ICONA_CENTRA, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js';
 
 /**
  * Il vestito della scheda. Va messo NELLO shadow DOM insieme a quello di
@@ -25,21 +25,6 @@ export const MAPPA_STILE = `
     stroke-width: 1.4;
     stroke-linejoin: round;
     filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .45));
-  }
-
-  /* il pallino di chi sta nello stesso posto, col numero di quanti sono */
-  .gruppo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--primary-color, #03a9f4);
-    color: var(--text-primary-color, #fff);
-    border: 2px solid var(--card-background-color, #fff);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-    font-weight: 600;
-    font-size: 15px;
-    cursor: pointer;
   }
 
   /* il nome della zona: scritto DENTRO il suo cerchio, senza riquadro */
@@ -158,6 +143,31 @@ export const MAPPA_STILE = `
     mask-position: center;
   }
   .mappa-slega.acceso a { color: var(--primary-color, #2196f3); }
+
+  /* la casetta: compare sotto gli altri tasti solo col diario acceso, e
+     lo spegne ridando la mappa di tutti (2/12: "clicco home che manca") */
+  .mappa-casa { margin-top: 8px !important; }
+  .mappa-casa a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color, #2196f3);
+  }
+  .mappa-casa a::after {
+    content: '';
+    display: block;
+    width: 18px;
+    height: 18px;
+    background-color: currentColor;
+    -webkit-mask-image: ${MAPPA_ICONA_CASA};
+    mask-image: ${MAPPA_ICONA_CASA};
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
 
   /* IL PANNELLO delle persone e delle zone, come la mappa di HA 2026:
      galleggia in alto a destra del tasto +, fondo scheda, due linguette. */
@@ -306,6 +316,38 @@ export const MAPPA_STILE = `
     padding: 2px 6px;
   }
   .diario-fr:disabled { opacity: .25; cursor: default; }
+  /* il confronto: le faccine degli altri, spente a mezza luce */
+  .conf-riga {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px 9px;
+  }
+  .conf-riga > span {
+    font-size: 11px;
+    color: var(--secondary-text-color, #727272);
+    margin-right: 2px;
+  }
+  .conf-chip {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    background-color: #888;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    font: 500 12px/22px Roboto, sans-serif;
+    opacity: .35;
+  }
+  .conf-chip.scelta {
+    opacity: 1;
+    border-color: var(--primary-text-color, #fff);
+  }
+
   .diario-voci {
     display: flex;
     flex-direction: column;
@@ -371,6 +413,55 @@ export const MAPPA_STILE = `
     font-size: 11.5px;
     color: var(--secondary-text-color, #727272);
     text-align: center;
+  }
+
+  /* DUE O PIU' MENU DI FIANCO (9/12: "si dovrebbe aprire anche per la
+     seconda persona il menu... 2 menu di fianco, ma tieni in considerazione
+     che si deve adattare anche ai cellulari"): le colonne stanno affiancate
+     finche' c'e' posto, poi si impilano da sole. Sotto i 600 il pannello
+     resta il foglio dal basso a tutta larghezza, e li' le colonne vanno
+     una sopra l'altra sui telefoni stretti, di fianco sui pieghevoli. */
+  .diario-colonne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .diario-colonne .diario-col {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .diario-col-capo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px 6px;
+  }
+  .diario-col-capo .col-faccia {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: #888;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    font: 600 10px/18px Roboto, sans-serif;
+    text-align: center;
+  }
+  .diario-col-capo b {
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* il pannello si allarga solo coi menu doppi, e solo sui veri schermi */
+  @media (min-width: 601px) {
+    .pannello.doppio { width: 464px; }
+  }
+  @media (min-width: 601px) and (max-width: 820px) {
+    .pannello.doppio { width: 432px; }
   }
 
   /* la tappa sulla mappa: il numero verde col bordo bianco, come i diari di

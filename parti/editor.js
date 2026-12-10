@@ -554,6 +554,11 @@ export class MappaPersoneEditor extends HTMLElement {
     if (!q) return;
     const tutte = mappaRighe(this._config);
     if (!tutte[q.i]) return;
+    /* l'indice deve puntare ANCORA alla stessa entita': rinomina in riga 3,
+       poi trascina o togli la riga 1 entro tre secondi, e l'indice e' sfasato
+       - la riga che ora occupa quel posto veniva RIMPIAZZATA dalla zona
+       rinominata, una duplicata e una persa (revisore 9/12) */
+    if (tutte[q.i].entity !== q.riga.entity) return;
     if (JSON.stringify(tutte[q.i]) === JSON.stringify(q.riga)) return;
     tutte[q.i] = q.riga;
     this._manda(Object.assign({}, this._config, { entities: tutte }));
@@ -561,6 +566,10 @@ export class MappaPersoneEditor extends HTMLElement {
 
   _manda(nuovo) {
     this._nomi = {};
+    /* il nome in sospeso muore con la configurazione che lo aspettava: il
+       suo indice non vale piu' dopo un riordino o una rimozione */
+    this._sospeso = null;
+    clearTimeout(this._scrivendo);
     this._config = nuovo;
     this.dispatchEvent(new CustomEvent('config-changed', {
       detail: { config: nuovo },
@@ -595,6 +604,10 @@ export class MappaPersoneEditor extends HTMLElement {
         dim: riga.dim === undefined ? MAPPA_DIM : riga.dim,
         opacita: riga.opacita === undefined ? MAPPA_OPACITA : riga.opacita,
         sensori: Array.isArray(riga.sensori) ? riga.sensori : [],
+        /* senza, l'interruttore "Mostra questa zona" partiva sempre spento
+           anche con la zona a vista, e per nasconderla davvero servivano
+           due clic (revisore 9/12) */
+        mostra: riga.mostra !== false,
       };
       if (JSON.stringify(dati) !== JSON.stringify(f.data)) f.data = dati;
       f.hass = this._hass;

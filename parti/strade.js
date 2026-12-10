@@ -404,7 +404,9 @@ function decomprimi(testo) {
    telefono in auto) si accende solo col motore: il 15/09 era vicino a scuola la
    mattina, a casa alle 15:04-15:08 e a Bolzano alle 16:01, e la scheda faceva un
    solo "Andata dalle 06:42 alle 16:01" disegnando strade mai percorse. */
-const SILENZIO_MAX = 30 * 60000;
+/* 35 e non 30: gli orologi da fermi mandano OGNI 30 minuti esatti, e col
+   limite sul filo bastava un secondo di ritardo per spezzare in due (10/12) */
+const SILENZIO_MAX = 35 * 60000;
 const ARRIVO_MAX = 300000;       /* ms: quanto puo' durare l'avvicinamento (o l'uscita) di una sosta.
                                     Erano 2 minuti: il 12/10 mamma parcheggia a scuola, il telefono
                                     tace 4 minuti e poi la mette 40 m piu' avanti: la scia finiva 57 m

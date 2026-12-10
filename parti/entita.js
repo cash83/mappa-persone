@@ -120,6 +120,7 @@ function unisci(a, b) {
 export function puntiDaStoria(elenco, dallIndirizzo) {
   const out = [];
   let attr = {};
+  let coda = null;   // l'ultima lettura buttata perche' ferma sul punto tenuto
   for (const s of elenco || []) {
     if (s.a) attr = Object.assign({}, attr, s.a);
     else if (s.attributes) attr = Object.assign({}, attr, s.attributes);
@@ -130,12 +131,22 @@ export function puntiDaStoria(elenco, dallIndirizzo) {
     if (isNaN(lat) || isNaN(lon)) continue;
     const t = s.lu ? s.lu * 1000 : new Date(s.last_updated || s.last_changed).getTime();
     const u = out[out.length - 1];
+    const p = [lat, lon, t, dallIndirizzo ? 20 : Number(attr.gps_accuracy), dallIndirizzo ? 1 : 0];
     // un telefono fermo manda centinaia di letture sovrapposte: quelle a meno di
     // pochi metri dalla precedente non aggiungono niente da vedere
-    if (u && u[0] === lat && u[1] === lon) continue;   // due volte la stessa
-    if (u && MAPPA_VICINO > 0 && mappaDistanza(u, [lat, lon]) < MAPPA_VICINO) continue;
-    out.push([lat, lon, t, dallIndirizzo ? 20 : Number(attr.gps_accuracy), dallIndirizzo ? 1 : 0]);
+    /* MA L'ORA DELL'ULTIMA VA TENUTA. Buttandole tutte restava solo l'ora della
+       prima, e il fermo sembrava un silenzio: Mattia il 10/12 manda le stesse
+       coordinate all'01:31, alle 02:01 e alle 02:31, la scheda teneva solo
+       l'01:31 e al primo punto diverso il diario segnava piu' di un'ora di
+       "Telefono muto" con il telefono vivo. Quindi l'ultima lettura scartata
+       della fila si rimette dentro appena la fila finisce. */
+    const ferma = u && ((u[0] === lat && u[1] === lon)
+      || (MAPPA_VICINO > 0 && mappaDistanza(u, [lat, lon]) < MAPPA_VICINO));
+    if (ferma) { coda = p; continue; }
+    if (coda) { out.push(coda); coda = null; }
+    out.push(p);
   }
+  if (coda) out.push(coda);
   return out;
 }
 

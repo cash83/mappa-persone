@@ -134,19 +134,30 @@ export function puntiDaStoria(elenco, dallIndirizzo) {
     const p = [lat, lon, t, dallIndirizzo ? 20 : Number(attr.gps_accuracy), dallIndirizzo ? 1 : 0];
     // un telefono fermo manda centinaia di letture sovrapposte: quelle a meno di
     // pochi metri dalla precedente non aggiungono niente da vedere
-    /* MA L'ORA DELL'ULTIMA VA TENUTA. Buttandole tutte restava solo l'ora della
-       prima, e il fermo sembrava un silenzio: Mattia il 10/12 manda le stesse
-       coordinate all'01:31, alle 02:01 e alle 02:31, la scheda teneva solo
-       l'01:31 e al primo punto diverso il diario segnava piu' di un'ora di
-       "Telefono muto" con il telefono vivo. Quindi l'ultima lettura scartata
-       della fila si rimette dentro appena la fila finisce. */
+    /* MA NON SI BUTTANO LE ORE DI CHI E' FERMO DAVVERO, E QUI SI E' GIA'
+       SBAGLIATO DUE VOLTE (notte del 10/12). Buttando tutte le letture
+       identiche restava solo l'ora della prima e il fermo sembrava un
+       silenzio: Mattia manda le stesse coordinate all'01:31, 02:01 e 02:31
+       e il diario segnava un'ora di "Telefono muto" a telefono vivo. Pero'
+       tenere la coda di OGNI fila (3.3.116) o una lettura ogni dieci minuti
+       (3.3.117) raddoppiava i punti nel traffico lento, dove le letture
+       vicine fanno tante micro-file di secondi, e il calcolo delle vie
+       sbagliava strada (la scia delle 18:18 del 9/12 senza il giro del
+       centro di Appiano). Quindi, SOLO tempi lunghi:
+       - da fermo una lettura identica si tiene ogni 25 minuti, cosi' la
+         fila della notte resta sotto SILENZIO_MAX e non si spezza mai;
+       - la coda di una fila si tiene solo se la fila e' durata almeno 5
+         minuti: una sosta vera lascia un punto, una coda da semaforo no. */
     const ferma = u && ((u[0] === lat && u[1] === lon)
       || (MAPPA_VICINO > 0 && mappaDistanza(u, [lat, lon]) < MAPPA_VICINO));
-    if (ferma) { coda = p; continue; }
-    if (coda) { out.push(coda); coda = null; }
+    if (ferma && t - u[2] < 25 * 60000) { coda = p; continue; }
+    if (coda) {
+      if (u && coda[2] - u[2] >= 5 * 60000) out.push(coda);
+      coda = null;
+    }
     out.push(p);
   }
-  if (coda) out.push(coda);
+  if (coda && out.length && coda[2] - out[out.length - 1][2] >= 5 * 60000) out.push(coda);
   return out;
 }
 

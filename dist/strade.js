@@ -1,5 +1,5 @@
-import { mappaDistanza } from './utili.js?v=3.3.116';
-import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.116';
+import { mappaDistanza } from './utili.js?v=3.3.121';
+import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.121';
 
 /**
  * LA VIA SOTTO LA SCIA. E' lo schema che funzionava, rimesso com'era:
@@ -405,7 +405,11 @@ function decomprimi(testo) {
    mattina, a casa alle 15:04-15:08 e a Bolzano alle 16:01, e la scheda faceva un
    solo "Andata dalle 06:42 alle 16:01" disegnando strade mai percorse. */
 /* 35 e non 30: gli orologi da fermi mandano OGNI 30 minuti esatti, e col
-   limite sul filo bastava un secondo di ritardo per spezzare in due (10/12) */
+   limite sul filo bastava un secondo di ritardo per spezzare in due. Nella
+   notte del 10/12 il 35 era stato incolpato della scia monca del 9/12 sera
+   e riportato a 30: processo rifatto, era innocente (colpevole era la coda
+   dei punti identici in entita.js, e mezza colpa del profilo "bus" nelle
+   schede della dashboard di stephania). */
 const SILENZIO_MAX = 35 * 60000;
 const ARRIVO_MAX = 300000;       /* ms: quanto puo' durare l'avvicinamento (o l'uscita) di una sosta.
                                     Erano 2 minuti: il 12/10 mamma parcheggia a scuola, il telefono

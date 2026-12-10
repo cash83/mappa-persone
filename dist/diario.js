@@ -11,17 +11,17 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.116';
-import { puntiDaStoria } from './entita.js?v=3.3.116';
-import { agganciaStrade, viaggi } from './strade.js?v=3.3.116';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.116';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.121';
+import { puntiDaStoria } from './entita.js?v=3.3.121';
+import { agganciaStrade, viaggi } from './strade.js?v=3.3.121';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.121';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
-   Nato a 15 minuti; provato a 45 il 10/12 e bocciato (spariva un pezzo
-   di scia); messo a 30 lo stesso giorno su ordine di Gabriele, e poi
-   a 35 insieme a SILENZIO_MAX: gli orologi mandano OGNI 30 minuti esatti
-   e sul filo bastava un secondo di ritardo per un falso "muto". */
+   Nato a 15 minuti; a 30 il 10/12 su ordine di Gabriele; a 35 la notte
+   stessa insieme a SILENZIO_MAX, processato per la scia monca del 9/12
+   sera e assolto: vedi la nota su SILENZIO_MAX in strade.js. Il 45,
+   provato e bocciato il 10/12, resta bocciato. */
 const BUCO_MS = 35 * 60000;
 const POSTI = 'mappa-persone:posti';   // i nomi dei posti gia' chiesti
 

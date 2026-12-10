@@ -18,10 +18,10 @@ import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, map
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
-   Nato a 15 minuti; provato a 45 il 10/12 e bocciato (spariva un pezzo
-   di scia); messo a 30 lo stesso giorno su ordine di Gabriele, e poi
-   a 35 insieme a SILENZIO_MAX: gli orologi mandano OGNI 30 minuti esatti
-   e sul filo bastava un secondo di ritardo per un falso "muto". */
+   Nato a 15 minuti; a 30 il 10/12 su ordine di Gabriele; a 35 la notte
+   stessa insieme a SILENZIO_MAX, processato per la scia monca del 9/12
+   sera e assolto: vedi la nota su SILENZIO_MAX in strade.js. Il 45,
+   provato e bocciato il 10/12, resta bocciato. */
 const BUCO_MS = 35 * 60000;
 const POSTI = 'mappa-persone:posti';   // i nomi dei posti gia' chiesti
 

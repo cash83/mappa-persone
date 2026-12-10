@@ -18,10 +18,10 @@ import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, map
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
-   Provato a 45 minuti il 10/12 e RIMESSO SUBITO a 15 su ordine di
-   Gabriele ("rimetti il buco dei 30 minuti"): col limite alzato il
-   diario usciva sbagliato. */
-const BUCO_MS = 15 * 60000;
+   Nato a 15 minuti; provato a 45 il 10/12 e bocciato (spariva un pezzo
+   di scia); messo a 30 lo stesso giorno, su misura dell'orologio che da
+   fermo manda ogni mezz'ora (Gabriele: "ma no a 15, a 30"). */
+const BUCO_MS = 30 * 60000;
 const POSTI = 'mappa-persone:posti';   // i nomi dei posti gia' chiesti
 
 /** lo storico di UN GIORNO di calendario (0 = oggi, 1 = ieri...) */

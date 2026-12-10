@@ -13,10 +13,10 @@
  *   parti/editor.js    la finestra delle impostazioni
  */
 
-import { MAPPA_VERSIONE } from './costanti.js?v=3.3.114';
-import { MappaPersone } from './scheda.js?v=3.3.114';
-import { MappaPersoneEditor } from './editor.js?v=3.3.114';
-import { parla } from './lingue.js?v=3.3.114';
+import { MAPPA_VERSIONE } from './costanti.js?v=3.3.115';
+import { MappaPersone } from './scheda.js?v=3.3.115';
+import { MappaPersoneEditor } from './editor.js?v=3.3.115';
+import { parla } from './lingue.js?v=3.3.115';
 
 customElements.define('mappa-persone', MappaPersone);
 customElements.define('mappa-persone-editor', MappaPersoneEditor);

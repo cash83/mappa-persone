@@ -11,10 +11,10 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.123';
-import { puntiDaStoria } from './entita.js?v=3.3.123';
-import { agganciaStrade, viaggi } from './strade.js?v=3.3.123';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.123';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.124';
+import { puntiDaStoria } from './entita.js?v=3.3.124';
+import { agganciaStrade, viaggi } from './strade.js?v=3.3.124';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.124';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
@@ -227,7 +227,8 @@ export async function datiDiario(hass, config, riga, indietro) {
       const q = punti[i];
       if (q[2] < v.da || q[2] > v.a) continue;
       if (prima && passoP > 0 && mappaDistanza(prima, q) < passoP) continue;
-      sue.push([q[0], q[1], q[3] || 0, q[2]]);
+      // in coda anche la velocita' (q[5], m/s), per il fumetto del puntino
+      sue.push([q[0], q[1], q[3] || 0, q[2], q[5]]);
       prima = q;
     }
     if (sue.length > 400) {
@@ -313,7 +314,10 @@ function puntiniSu(carta, strato, voce, col, D) {
        vedere anche l'orario"): a passarci sopra col mouse e' un fumetto,
        col dito si apre il cartellino, con "portami qui" come sui pallini
        della mappa di sempre */
+    // la velocita' accanto all'ora, dove la lettura la porta: come sulla mappa
+    const kmh = Number.isFinite(q[4]) ? Math.round(q[4] * 3.6) : null;
     const detto = mappaOra(q[3])
+      + (kmh === null ? '' : ' &middot; ' + kmh + ' km/h')
       + (vuoto ? '<br><small>&plusmn; ' + Math.round(q[2]) + ' m</small>' : '');
     pallino.bindTooltip(detto, { direction: 'top' });
     pallino.bindPopup(detto

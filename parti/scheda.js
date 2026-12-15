@@ -232,7 +232,8 @@ export class MappaPersone extends HTMLElement {
       const u = elenco[elenco.length - 1];
       // niente doppioni e niente roba piu' vecchia di quella che c'e' gia'
       if (u && (quando <= u[2] || (u[0] === la && u[1] === lo))) return;
-      elenco.push([la, lo, quando, Number(st.attributes.gps_accuracy), 0]);
+      elenco.push([la, lo, quando, Number(st.attributes.gps_accuracy), 0,
+        Number(st.attributes.speed)]);
     });
   }
 

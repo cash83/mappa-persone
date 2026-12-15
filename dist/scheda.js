@@ -1,13 +1,13 @@
 import {
   MAPPA_AGGANCIO, MAPPA_ORE, MAPPA_RILEGGI, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.123';
-import { MAPPA_STILE } from './stile.js?v=3.3.123';
-import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.123';
-import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.123';
-import { agganciaStrade } from './strade.js?v=3.3.123';
-import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.123';
-import { parla } from './lingue.js?v=3.3.123';
-import { disegnaPannello } from './pannello.js?v=3.3.123';
+} from './costanti.js?v=3.3.124';
+import { MAPPA_STILE } from './stile.js?v=3.3.124';
+import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.124';
+import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.124';
+import { agganciaStrade } from './strade.js?v=3.3.124';
+import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.124';
+import { parla } from './lingue.js?v=3.3.124';
+import { disegnaPannello } from './pannello.js?v=3.3.124';
 
 /**
  * LA SCHEDA. Tiene insieme i due pezzi e parla con Home Assistant: riceve la
@@ -232,7 +232,8 @@ export class MappaPersone extends HTMLElement {
       const u = elenco[elenco.length - 1];
       // niente doppioni e niente roba piu' vecchia di quella che c'e' gia'
       if (u && (quando <= u[2] || (u[0] === la && u[1] === lo))) return;
-      elenco.push([la, lo, quando, Number(st.attributes.gps_accuracy), 0]);
+      elenco.push([la, lo, quando, Number(st.attributes.gps_accuracy), 0,
+        Number(st.attributes.speed)]);
     });
   }
 

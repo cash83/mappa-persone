@@ -30,8 +30,21 @@ export async function leggiStoria(hass, righe, ore) {
      lo storico di tutti e due insieme. */
   const sensori = {};
   const ids = [];
+  /* LA PERSONA NON PORTA LA VELOCITA'. L'entita' person di Home Assistant
+     copia dal tracciatore coordinate e precisione, ma `speed` la lascia li'
+     (controllato il 15/12: device_tracker.mamma dice speed 29, person.mamma
+     niente). Quindi per una riga person.* si chiede lo storico ANCHE dei suoi
+     tracciatori, solo per farsi prestare la velocita': l'abbinamento e' per
+     coordinate, perche' la persona copia lat/lon del tracciatore pari pari. */
+  const prestiti = {};
   chi.forEach((r) => {
     ids.push(r.entity);
+    if (r.entity.indexOf('person.') === 0) {
+      const st = hass.states[r.entity];
+      const suoi = (st && st.attributes && st.attributes.device_trackers) || [];
+      if (suoi.length) prestiti[r.entity] = suoi;
+      suoi.forEach((dt) => { if (ids.indexOf(dt) < 0) ids.push(dt); });
+    }
     if (mappaSua(r, 'usa_indirizzo', MAPPA_SUE)) {
       const s = sensoreIndirizzo(hass, r.entity);
       if (s) {
@@ -55,11 +68,39 @@ export async function leggiStoria(hass, righe, ore) {
   const storia = {};
   chi.forEach((r) => {
     let p = puntiDaStoria(risposta[r.entity]);
+    if (prestiti[r.entity]) {
+      prestaVelocita(p, prestiti[r.entity].map((dt) => risposta[dt] || []));
+    }
     const s = sensori[r.entity];
     if (s && risposta[s]) p = unisci(p, puntiDaStoria(risposta[s], true));
     storia[r.entity] = p;
   });
   return storia;
+}
+
+/**
+ * Appiccica ai punti di una PERSONA la velocita' dei suoi tracciatori: stessa
+ * coordinata (al sesto decimale: un decimetro), stessa lettura. Si prende solo
+ * dai pacchetti che `speed` la dichiarano davvero, senza portarla avanti, e si
+ * scrive solo sui punti che non ce l'hanno gia'.
+ */
+export function prestaVelocita(punti, elenchi) {
+  const vel = {};
+  elenchi.forEach((elenco) => {
+    (elenco || []).forEach((s) => {
+      const nuovi = s.a || s.attributes;
+      if (!nuovi || !('speed' in nuovi)) return;
+      const la = Number(nuovi.latitude);
+      const lo = Number(nuovi.longitude);
+      if (isNaN(la) || isNaN(lo)) return;
+      vel[la.toFixed(6) + ',' + lo.toFixed(6)] = Number(nuovi.speed);
+    });
+  });
+  punti.forEach((p) => {
+    if (Number.isFinite(p[5])) return;
+    const v = vel[p[0].toFixed(6) + ',' + p[1].toFixed(6)];
+    if (v !== undefined) p[5] = v;
+  });
 }
 
 /**

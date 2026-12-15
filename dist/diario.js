@@ -11,10 +11,10 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.124';
-import { puntiDaStoria } from './entita.js?v=3.3.124';
-import { agganciaStrade, viaggi } from './strade.js?v=3.3.124';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.124';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.126';
+import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.126';
+import { agganciaStrade, viaggi } from './strade.js?v=3.3.126';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.126';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
@@ -36,16 +36,26 @@ async function leggiGiorno(hass, ent, indietro) {
   const fineGiorno = new Date(inizio);
   fineGiorno.setDate(fineGiorno.getDate() + 1);
   const fine = new Date(Math.min(Date.now(), fineGiorno.getTime()));
+  /* una persona la velocita' non la porta (la toglie Home Assistant, vedi
+     leggiStoria): si chiede il giorno anche ai suoi tracciatori, solo per
+     farsela prestare punto per punto */
+  const ids = [ent];
+  const suoi = ent.indexOf('person.') === 0
+    ? ((hass.states[ent] && hass.states[ent].attributes.device_trackers) || [])
+    : [];
+  suoi.forEach((dt) => { if (ids.indexOf(dt) < 0) ids.push(dt); });
   const risposta = await hass.callWS({
     type: 'history/history_during_period',
     start_time: inizio.toISOString(),
     end_time: fine.toISOString(),
-    entity_ids: [ent],
+    entity_ids: ids,
     minimal_response: false,
     no_attributes: false,
     significant_changes_only: false,
   });
-  return puntiDaStoria(risposta[ent]);
+  const p = puntiDaStoria(risposta[ent]);
+  if (suoi.length) prestaVelocita(p, suoi.map((dt) => risposta[dt] || []));
+  return p;
 }
 
 /** la zona di Home Assistant che contiene il punto, se ce n'e' una */

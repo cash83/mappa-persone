@@ -1,13 +1,13 @@
 import {
   MAPPA_DIM, MAPPA_MUCCHIO, MAPPA_MUCCHIO_OPACITA, MAPPA_OPACITA, MAPPA_PRINCIPALE,
   MAPPA_PREC_VIA, MAPPA_SFONDO, MAPPA_SUE, MAPPA_VICINO, MAPPA_ZONA_SPENTA,
-} from './costanti.js?v=3.3.121';
+} from './costanti.js?v=3.3.122';
 import {
   mappaAffianca, mappaColore, mappaDistanza, mappaElenco, mappaOra, mappaRighe, mappaSalta,
   mappaSua,
-} from './utili.js?v=3.3.121';
-import { cartellino, sensoreIndirizzo } from './cartellino.js?v=3.3.121';
-import { parla } from './lingue.js?v=3.3.121';
+} from './utili.js?v=3.3.122';
+import { cartellino, sensoreIndirizzo } from './cartellino.js?v=3.3.122';
+import { parla } from './lingue.js?v=3.3.122';
 
 /**
  * LA GESTIONE DELLE ENTITA'. Qui dentro sta tutto e solo quello che riguarda
@@ -130,8 +130,15 @@ export function puntiDaStoria(elenco, dallIndirizzo) {
     const lon = dove ? Number(dove[1]) : Number(attr.longitude);
     if (isNaN(lat) || isNaN(lon)) continue;
     const t = s.lu ? s.lu * 1000 : new Date(s.last_updated || s.last_changed).getTime();
+    /* Una lettura che dichiara piu' di 100 m non e' un GPS: e' un'antenna 4G o
+       una cella, e puo' cadere a centinaia di metri dalla strada vera. Lasciata
+       nella scia, l'aggancio alle strade la prende sul serio e disegna vie mai
+       percorse (il ritorno di Mattia del 13/12, tre letture ±200-300 m). Meglio
+       un buco onesto. Chi non dichiara la precisione passa (NaN non e' > 100). */
+    const precisione = dallIndirizzo ? 20 : Number(attr.gps_accuracy);
+    if (precisione > 100) continue;
     const u = out[out.length - 1];
-    const p = [lat, lon, t, dallIndirizzo ? 20 : Number(attr.gps_accuracy), dallIndirizzo ? 1 : 0];
+    const p = [lat, lon, t, precisione, dallIndirizzo ? 1 : 0];
     // un telefono fermo manda centinaia di letture sovrapposte: quelle a meno di
     // pochi metri dalla precedente non aggiungono niente da vedere
     /* MA NON SI BUTTANO LE ORE DI CHI E' FERMO DAVVERO, E QUI SI E' GIA'

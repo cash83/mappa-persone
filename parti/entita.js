@@ -120,10 +120,17 @@ function unisci(a, b) {
 export function puntiDaStoria(elenco, dallIndirizzo) {
   const out = [];
   let attr = {};
+  let vel = NaN;     // la velocita' dell'ULTIMO pacchetto di attributi arrivato
   let coda = null;   // l'ultima lettura buttata perche' ferma sul punto tenuto
   for (const s of elenco || []) {
-    if (s.a) attr = Object.assign({}, attr, s.a);
-    else if (s.attributes) attr = Object.assign({}, attr, s.attributes);
+    const nuovi = s.a || s.attributes;
+    if (nuovi) {
+      attr = Object.assign({}, attr, nuovi);
+      /* la velocita' NON si porta avanti come gli altri attributi: un pacchetto
+         nuovo che arriva senza `speed` e' un fix che la velocita' non ce l'ha
+         (antenna, Wi-Fi), e appiccicargli quella vecchia sarebbe una bugia */
+      vel = 'speed' in nuovi ? Number(nuovi.speed) : NaN;
+    }
     // il sensore dell'indirizzo tiene la coordinata in `location: [lat, lon]`
     const dove = dallIndirizzo && Array.isArray(attr.location) ? attr.location : null;
     const lat = dove ? Number(dove[0]) : Number(attr.latitude);
@@ -138,7 +145,9 @@ export function puntiDaStoria(elenco, dallIndirizzo) {
     const precisione = dallIndirizzo ? 20 : Number(attr.gps_accuracy);
     if (precisione > 100) continue;
     const u = out[out.length - 1];
-    const p = [lat, lon, t, precisione, dallIndirizzo ? 1 : 0];
+    // in coda la velocita' (m/s), dove c'e': la mostra il fumetto del pallino.
+    // L'indirizzo non ce l'ha mai; in dispensa un NaN diventa null, fa lo stesso.
+    const p = [lat, lon, t, precisione, dallIndirizzo ? 1 : 0, dallIndirizzo ? NaN : vel];
     // un telefono fermo manda centinaia di letture sovrapposte: quelle a meno di
     // pochi metri dalla precedente non aggiungono niente da vedere
     /* MA NON SI BUTTANO LE ORE DI CHI E' FERMO DAVVERO, E QUI SI E' GIA'
@@ -601,7 +610,12 @@ export function disegnaEntita(carta, hass, config, storia, strade) {
           /* Il nome sopra e l'ora sotto, come fa la scheda di serie. Con la sola
              ora, dove due persone si incrociano non si capiva di chi fosse il
              pallino che si era appena toccato. */
+          /* La velocita' accanto all'ora, dove la lettura la porta (p[5], m/s).
+             Solo i fix GPS veri ce l'hanno: cosi' si riconoscono a occhio dai
+             punti pigri di antenne e Wi-Fi, che restano con la sola ora. */
+          const kmh = Number.isFinite(p[5]) ? Math.round(p[5] * 3.6) : null;
           const detto = '<b>' + mappaSalta(nome) + '</b><br>' + mappaOra(p[2])
+            + (kmh === null ? '' : ' &middot; ' + kmh + ' km/h')
             + (vuoto ? '<br><small>&plusmn; ' + Math.round(p[3]) + ' m</small>' : '');
           if (c.getTooltip()) c.setTooltipContent(detto);
           else c.bindTooltip(detto, { direction: 'top' });

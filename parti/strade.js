@@ -2197,8 +2197,16 @@ async function pezzoDaBlocco(blocco, o) {
 export async function agganciaStrade(punti, o, quandoPronto) {
   if (!punti || punti.length < 2) return null;
   if (o.motore !== 'stadia') return null;
-  IN_USO.chiave = o.chiave || '';
-  if (!IN_USO.chiave) return null;
+  /* PRIMA si controlla, POI si tocca la chiave di pagina. Il 16/12 una card
+     con aggancio acceso ma SENZA chiave azzerava IN_USO.chiave qui sotto e
+     solo dopo rinunciava: le richieste ancora in volo delle ALTRE card (la
+     chiave si legge al momento della partenza, vedi indirizzo()) uscivano con
+     api_key vuota, Stadia rifiutava, e il viaggio lungo di mamma ripiegava
+     sulla riga dritta - su un rifiuto 403, poi, senzaAggancio spegneva le
+     strade per tutta la pagina. I viaggi corti di Mattia sgusciavano fra un
+     azzeramento e l'altro: per questo "Mattia calcola e mamma no". */
+  if (!o.chiave) return null;
+  IN_USO.chiave = o.chiave;
   /*
    * LA CHIAVE DELLA MEMORIA DI PAGINA. Ci vanno DUE cose che prima mancavano, e
    * mancavano tutte e due per lo stesso motivo: si era guardato solo a cosa

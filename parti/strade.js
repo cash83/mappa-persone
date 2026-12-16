@@ -411,6 +411,16 @@ function decomprimi(testo) {
    dei punti identici in entita.js, e mezza colpa del profilo "bus" nelle
    schede della dashboard di stephania). */
 const SILENZIO_MAX = 35 * 60000;
+/* IL SILENZIO AI BORDI DI UN VIAGGIO NON E' VIAGGIO. Un orologio in zona
+   pinga ogni 15-28 minuti: l'ultima lettura ferma e la prima in movimento
+   possono distare mezz'ora, e quel mezz'ora finiva negli orari del viaggio
+   (16/12: mamma, giro vero di 19 minuti raccontato come 1 h 15). Sotto
+   SILENZIO_MAX il taglio del buco non scatta, quindi: se il primo o l'ultimo
+   passo di un viaggio e' un salto piu' lungo di cosi', l'orario del viaggio
+   parte/finisce sulla lettura INTERNA; la linea resta intera, i chilometri
+   pure. Dieci minuti: ben sopra la cadenza in movimento (1,5-3 min), ben
+   sotto quella da fermo (15-28). */
+export const BORDO_MS = 10 * 60000;
 const ARRIVO_MAX = 300000;       /* ms: quanto puo' durare l'avvicinamento (o l'uscita) di una sosta.
                                     Erano 2 minuti: il 12/10 mamma parcheggia a scuola, il telefono
                                     tace 4 minuti e poi la mette 40 m piu' avanti: la scia finiva 57 m
@@ -2160,10 +2170,17 @@ async function pezzoDaBlocco(blocco, o) {
   }
 
   if (linea.length < 2) return null;
+  // gli orari: senza i silenzi ai bordi (vedi BORDO_MS), la linea resta intera
+  let daOra = gamba[0][2] || 0;
+  let aOra = gamba[gamba.length - 1][2] || 0;
+  if (gamba.length > 2) {
+    if ((gamba[1][2] || 0) - daOra > BORDO_MS) daOra = gamba[1][2] || 0;
+    if (aOra - (gamba[gamba.length - 2][2] || 0) > BORDO_MS) aOra = gamba[gamba.length - 2][2] || 0;
+  }
   return {
     p: linea,
-    da: gamba[0][2] || 0,
-    a: gamba[gamba.length - 1][2] || 0,
+    da: daOra,
+    a: aOra,
     guasto: guasto,
   };
 }

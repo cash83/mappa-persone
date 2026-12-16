@@ -11,10 +11,10 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.126';
-import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.126';
-import { agganciaStrade, viaggi } from './strade.js?v=3.3.126';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.126';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.127';
+import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.127';
+import { agganciaStrade, BORDO_MS, viaggi } from './strade.js?v=3.3.127';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.127';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
@@ -154,12 +154,22 @@ export async function datiDiario(hass, config, riga, indietro) {
   if (!pezzi) {
     /* senza motore o senza chiave il diario funziona lo stesso: gli stessi
        viaggi, con le linee fra i punti registrati invece che sulla via */
-    pezzi = viaggi(punti, fermo, pausa).map((b) => ({
-      p: b.punti.map((q) => [q[0], q[1]]),
-      da: b.punti[0][2],
-      a: b.punti[b.punti.length - 1][2],
-      fermo: !!b.fermo,
-    }));
+    pezzi = viaggi(punti, fermo, pausa).map((b) => {
+      let da = b.punti[0][2];
+      let a = b.punti[b.punti.length - 1][2];
+      /* come fa il motore (BORDO_MS in strade.js): il silenzio al bordo di un
+         viaggio non entra nei suoi orari */
+      if (!b.fermo && b.punti.length > 2) {
+        if (b.punti[1][2] - da > BORDO_MS) da = b.punti[1][2];
+        if (a - b.punti[b.punti.length - 2][2] > BORDO_MS) a = b.punti[b.punti.length - 2][2];
+      }
+      return {
+        p: b.punti.map((q) => [q[0], q[1]]),
+        da: da,
+        a: a,
+        fermo: !!b.fermo,
+      };
+    });
   }
   pezzi = (pezzi || []).filter((z) => z && z.p && z.p.length && z.da).slice()
     .sort((x, y) => x.da - y.da);
@@ -217,6 +227,20 @@ export async function datiDiario(hass, config, riga, indietro) {
     }
     voci.push(v);
   });
+  /* IL SILENZIO TOLTO AL VIAGGIO VA ALLA SOSTA ACCANTO. Col taglio dei bordi
+     (BORDO_MS) fra una sosta e il viaggio resta un'aria di 10-30 minuti: e' il
+     tempo in cui l'orologio dormiva al ritmo da fermo, quindi quasi sempre si
+     era ancora li' (16/12: uscita vera 07:53:30, prima lettura in movimento
+     07:54). Sotto BUCO_MS la sosta si allunga fino al viaggio; sopra c'e' gia'
+     la voce "Telefono muto" e non si tocca niente. */
+  for (let i = 1; i < voci.length; i++) {
+    const u = voci[i - 1];
+    const v = voci[i];
+    const aria = v.da - u.a;
+    if (aria <= 0 || aria > BUCO_MS) continue;
+    if (u.tipo === 'sosta' && v.tipo === 'viaggio') u.a = v.da;
+    else if (u.tipo === 'viaggio' && v.tipo === 'sosta') v.da = u.a;
+  }
   voci.forEach((v) => {
     if (v.tipo !== 'sosta') return;
     soste += v.casa ? 0 : 1;

@@ -1,5 +1,5 @@
-import { mappaDistanza } from './utili.js?v=3.3.129';
-import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.129';
+import { mappaDistanza } from './utili.js?v=3.3.130';
+import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.130';
 
 /**
  * LA VIA SOTTO LA SCIA. E' lo schema che funzionava, rimesso com'era:
@@ -840,7 +840,20 @@ function senzaImprecise(punti) {
        prima lettura buona invece che dai capannoni. */
     if (i === 0 || i === fuori.length - 1) {
       const vicina = fuori.find((q, j) => j !== i && precisa(q) && mappaDistanza(p, q) <= COERENZA + Number(p[3]));
-      return !!vicina || !fuori.some((q, j) => j !== i && precisa(q));
+      if (vicina) return true;
+      if (!fuori.some((q, j) => j !== i && precisa(q))) return true;
+      /* ...MA IL CAPO UNICO TESTIMONE DI UN TRATTO LUNGO SI TIENE. Il 16/12
+         l'orologio di mattia tace 42 minuti e si sveglia in marcia con una
+         lettura da 56 m, a 1,2 km dalla successiva: era l'unico testimone di
+         quel pezzo, e buttarla cancellava la prima gamba dalla scia e dai
+         chilometri (viaggio delle 17:06: "1,1 km" invece di 2,3, linea che
+         partiva dalla circonvallazione). Se fra un capo impreciso e la lettura
+         tenuta accanto c'e' piu' strada di DIECI VOLTE la sua incertezza,
+         l'errore che puo' portare e' spiccioli rispetto al pezzo che si
+         perderebbe: si tiene. Al casello del 06/10 la lettura dopo era a poche
+         centinaia di metri, ben sotto il decuplo di 52: resta buttata. */
+      const dentro = i === 0 ? fuori[i + 1] : fuori[i - 1];
+      return !!dentro && mappaDistanza(p, dentro) > Number(p[3]) * 10;
     }
     let a = i - 1;
     while (a > 0 && !precisa(fuori[a])) a -= 1;

@@ -167,7 +167,10 @@ function infoPersona(corpo, carta, hass, riga, D) {
     + '</div>'
     + (coord
       ? '<div class="pannello-tasti">'
-        + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lon + '">'
+        /* Street View, non la mappa piatta (16/12: "vorrei che maps mi
+           aprisse la posizione con visuale come in foto"): map_action=pano
+           apre il panorama piu' vicino alla coordinata */
+        + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lon + '">'
         + '<ha-icon icon="mdi:map-marker"></ha-icon> Maps</a>'
         + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '">'
         + '<ha-icon icon="mdi:navigation-variant"></ha-icon> ' + mappaSalta(D.portamiMaps) + '</a>'

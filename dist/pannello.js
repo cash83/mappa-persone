@@ -9,13 +9,13 @@
  * Si nasconde con la freccetta e si riapre dal bottoncino; la scelta resta
  * nel browser. Si spegne del tutto con `pannello: false` nella scheda.
  */
-import { daCasa, daQuanto, laCitta, laVia, rilevatoDa } from './cartellino.js?v=3.3.127';
-import { MAPPA_PRINCIPALE, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.127';
+import { daCasa, daQuanto, laCitta, laVia, rilevatoDa } from './cartellino.js?v=3.3.128';
+import { MAPPA_PRINCIPALE, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.128';
 import {
   DIARIO_GIORNI, centraDiario, datiDiario, disegnaConfronti, disegnaDiario,
   inquadraDiario, pulisciDiario,
-} from './diario.js?v=3.3.127';
-import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.127';
+} from './diario.js?v=3.3.128';
+import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.128';
 
 const CHIAVE = 'mappa-persone:pannello-chiuso';
 
@@ -167,7 +167,10 @@ function infoPersona(corpo, carta, hass, riga, D) {
     + '</div>'
     + (coord
       ? '<div class="pannello-tasti">'
-        + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lon + '">'
+        /* Street View, non la mappa piatta (16/12: "vorrei che maps mi
+           aprisse la posizione con visuale come in foto"): map_action=pano
+           apre il panorama piu' vicino alla coordinata */
+        + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lon + '">'
         + '<ha-icon icon="mdi:map-marker"></ha-icon> Maps</a>'
         + '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '">'
         + '<ha-icon icon="mdi:navigation-variant"></ha-icon> ' + mappaSalta(D.portamiMaps) + '</a>'

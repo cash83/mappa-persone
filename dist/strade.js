@@ -1,5 +1,5 @@
-import { mappaDistanza } from './utili.js?v=3.3.130';
-import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.130';
+import { mappaDistanza } from './utili.js?v=3.3.131';
+import { MAPPA_CALCOLO, MAPPA_PREC_VIA } from './costanti.js?v=3.3.131';
 
 /**
  * LA VIA SOTTO LA SCIA. E' lo schema che funzionava, rimesso com'era:
@@ -905,8 +905,59 @@ function ferme(punti) {
   return fuori.length >= 2 ? fuori : punti;
 }
 
+/*
+ * LA GITA INVENTATA. Il 17/12 alle 13:58 telefono e orologio di mamma, ferma
+ * al lavoro, riportano nello stesso secondo la STESSA posizione a un chilometro,
+ * fra i vigneti verso il fiume: una posizione Wi-Fi sbagliata del provider di
+ * Google, condivisa dai due apparecchi. Tre letture da 70, 71 e 49 m, e dopo
+ * sessanta secondi di nuovo al lavoro con 14 m. La pulizia buttava le prime due,
+ * ma la terza passava: era una mezza-precisa senza nessuna lettura PRECISA prima
+ * di lei (al chiuso il telefono stava sugli 87-105 m), e il controllo del filo
+ * scatta solo con vicine precise da entrambe le parti. Bastava lei: il
+ * calcolatore disegnava un anello di 2,8 km mai percorso.
+ * Regola: chi se ne va a piu' di DIECI VOLTE la propria incertezza e entro due
+ * minuti e' di nuovo dov'era, senza nemmeno una lettura precisa in mezzo, non
+ * e' mai partito: la gita si butta tutta. E' la faccia opposta della regola del
+ * capo unico testimone (3.3.130): la' il viaggio prosegue e il capo lontano e'
+ * l'unica traccia di un pezzo vero; qui si torna al punto di partenza in due
+ * minuti, e il pezzo non e' mai esistito. Stesse soglie delle ferme: due minuti
+ * di finestra, 100 m per dire "dov'era".
+ */
+function gite(punti) {
+  if (punti.length < 3) return punti;
+  const precisa = (p) => !(Number(p[3]) > RICALCO_PREC);
+  const lontana = (p, q) => {
+    const d = mappaDistanza(p, q);
+    return d > COERENZA + Number(p[3]) && d > Number(p[3]) * 10;
+  };
+  const fuori = [punti[0]];
+  let i = 1;
+  while (i < punti.length) {
+    const qui = fuori[fuori.length - 1];
+    let salto = 0;
+    if (!precisa(punti[i]) && lontana(punti[i], qui)) {
+      for (let j = i + 1; j < punti.length
+        && (punti[j][2] || 0) - (qui[2] || 0) <= FERMA_FINESTRA; j++) {
+        if (mappaDistanza(punti[j], qui) > FERMA_LONTANO) continue;
+        /* e' tornato dov'era: la gita e' finta solo se in mezzo
+           non c'e' nemmeno una lettura precisa o vicina */
+        let tutte = true;
+        for (let k = i; k < j; k++) {
+          if (precisa(punti[k]) || !lontana(punti[k], qui)) { tutte = false; break; }
+        }
+        if (tutte) salto = j;
+        break;
+      }
+    }
+    if (salto) { i = salto; continue; }
+    fuori.push(punti[i]);
+    i += 1;
+  }
+  return fuori.length >= 2 ? fuori : punti;
+}
+
 function sfoltisci(grezzi) {
-  const punti = grezzi.length > 2 ? dietrofront(sbalzi(gemelle(senzaImprecise(ferme(grezzi))))) : grezzi;
+  const punti = grezzi.length > 2 ? dietrofront(sbalzi(gemelle(senzaImprecise(gite(ferme(grezzi)))))) : grezzi;
   const fuori = [punti[0]];
   let daFermo = false;   // l'ultimo punto scartato lo era per l'andatura, non per la distanza
   for (let i = 1; i < punti.length; i++) {

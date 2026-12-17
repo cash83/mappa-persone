@@ -1,13 +1,13 @@
 import {
   MAPPA_AGGANCIO, MAPPA_ORE, MAPPA_RILEGGI, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.131';
-import { MAPPA_STILE } from './stile.js?v=3.3.131';
-import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.131';
-import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.131';
-import { agganciaStrade } from './strade.js?v=3.3.131';
-import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.131';
-import { parla } from './lingue.js?v=3.3.131';
-import { disegnaPannello } from './pannello.js?v=3.3.131';
+} from './costanti.js?v=3.3.132';
+import { MAPPA_STILE } from './stile.js?v=3.3.132';
+import { Carta, caricaLeaflet, foglioLeaflet } from './carta.js?v=3.3.132';
+import { disegnaEntita, firmaEntita, leggiStoria, posizioniAdesso } from './entita.js?v=3.3.132';
+import { agganciaStrade } from './strade.js?v=3.3.132';
+import { mappaElenco, mappaRighe, mappaSua } from './utili.js?v=3.3.132';
+import { parla } from './lingue.js?v=3.3.132';
+import { disegnaPannello } from './pannello.js?v=3.3.132';
 
 /**
  * LA SCHEDA. Tiene insieme i due pezzi e parla con Home Assistant: riceve la

@@ -200,10 +200,6 @@ export async function datiDiario(hass, config, riga, indietro) {
       let km = 0;
       for (let j = 1; j < z.p.length; j++) km += mappaDistanza(z.p[j - 1], z.p[j]);
       km /= 1000;
-      kmTot += km;
-      /* il totale in fondo deve essere LA SOMMA delle durate scritte sulle
-         voci, non un conto suo: contati allo stesso modo non litigano mai */
-      minutiTot += mappaMinutiFra(z.da, z.a);
       grezze.push({ tipo: 'viaggio', da: z.da, a: z.a, km: km, p: z.p });
     }
     const dopo = pezzi[i + 1];
@@ -212,13 +208,36 @@ export async function datiDiario(hass, config, riga, indietro) {
     }
   }
 
+  /* IL VIAGGIO CHE NON PORTA DA NESSUNA PARTE NON E' UN VIAGGIO. Le letture
+     balorde fanno uscire l'orologio dalla zona per un minuto o due, la
+     pulizia le butta (giustamente), e resta una voce "Viaggio · 0 km" fra
+     due soste nello stesso posto (17/12: mamma ferma al lavoro, "Viaggio ·
+     3 min · 0 km" alle 13:01 e "Viaggio · 2 min · 0 km" alle 13:09). Se la
+     linea e' piu' corta del raggio del fermo e prima e dopo si era nello
+     STESSO posto, la voce si toglie: le due soste si fondono da sole nel
+     passo qui sotto. I totali si contano DOPO, sulle voci rimaste. */
+  const tenute = grezze.filter((v, i) => {
+    if (v.tipo !== 'viaggio' || v.km * 1000 >= fermo) return true;
+    const u = grezze[i - 1];
+    const d = grezze[i + 1];
+    return !(u && d && u.tipo === 'sosta' && d.tipo === 'sosta'
+      && u.nome === d.nome && u.casa === d.casa);
+  });
+  tenute.forEach((v) => {
+    if (v.tipo !== 'viaggio') return;
+    kmTot += v.km;
+    /* il totale in fondo deve essere LA SOMMA delle durate scritte sulle
+       voci, non un conto suo: contati allo stesso modo non litigano mai */
+    minutiTot += mappaMinutiFra(v.da, v.a);
+  });
+
   /* DUE SOSTE DI FILA NELLO STESSO POSTO SONO UNA SOSTA. Il setaccio dei
      viaggi spezza la giornata anche su movimenti poi scartati, e il diario
      di Mattia diceva "Casa 6 h 54" e subito sotto "Casa 2 min": voci vere
      ma inutili da leggere. Si fondono, e i numeri si danno DOPO. */
   const voci = [];
   let soste = 0;
-  grezze.forEach((v) => {
+  tenute.forEach((v) => {
     const u = voci[voci.length - 1];
     if (v.tipo === 'sosta' && u && u.tipo === 'sosta' && u.nome === v.nome
       && u.casa === v.casa && v.da - u.a < BUCO_MS) {

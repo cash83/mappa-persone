@@ -590,6 +590,14 @@ export const MAPPA_STILE = `
   }
   .pannello-tile.piccolo > b { font-size: 12px; }
   .pannello-tile ha-icon { --mdc-icon-size: 15px; vertical-align: -3px; }
+  /* la minimappa nella linguetta Info: stessa mappina del cartellino,
+     in un riquadro coi bordi tondi sopra i tasti di Maps */
+  .pannello-minimappa {
+    height: 180px;
+    margin-top: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
   .pannello-tasti {
     display: flex;
     gap: 8px;

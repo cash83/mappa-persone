@@ -9,8 +9,8 @@
  * Si nasconde con la freccetta e si riapre dal bottoncino; la scelta resta
  * nel browser. Si spegne del tutto con `pannello: false` nella scheda.
  */
-import { daCasa, daQuanto, laCitta, laVia, rilevatoDa } from './cartellino.js';
-import { MAPPA_PRINCIPALE, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js';
+import { daCasa, daQuanto, laCitta, laVia, minimappa, rilevatoDa } from './cartellino.js';
+import { MAPPA_PRINCIPALE, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js';
 import {
   DIARIO_GIORNI, centraDiario, datiDiario, disegnaConfronti, disegnaDiario,
   inquadraDiario, pulisciDiario,
@@ -98,12 +98,13 @@ function vistaPersona(el, corpo, carta, hass, config, riga, D) {
   });
   corpo.appendChild(scelte);
 
-  if (el.__sotto === 'info') infoPersona(corpo, carta, hass, riga, D);
+  if (el.__sotto === 'info') infoPersona(corpo, carta, hass, config, riga, D, col);
   else diarioCorpo(el, corpo, carta, hass, config, riga, D, col);
 }
 
-/** la sotto-linguetta INFO: le voci del cartellino, i sensori extra e Maps */
-function infoPersona(corpo, carta, hass, riga, D) {
+/** la sotto-linguetta INFO: le voci del cartellino, la minimappa,
+ *  i sensori extra e Maps */
+function infoPersona(corpo, carta, hass, config, riga, D, col) {
   const ent = riga.entity;
   const st = hass.states[ent];
   const lat = Number(st.attributes.latitude);
@@ -166,7 +167,11 @@ function infoPersona(corpo, carta, hass, riga, D) {
     + tile(fondoEt, mappaSalta(fondoVal), ' largo piccolo')
     + '</div>'
     + (coord
-      ? '<div class="pannello-tasti">'
+      /* LA MINIMAPPA ANCHE QUI (18/12: "quando clicco sulla entita' mi
+         dovrebbe dare le info mini mappa con la funzione della 2 foto"):
+         la stessa mappina del cartellino, con lo sfondo scelto per la
+         mappa grande, sopra i tasti di Maps. */
+      ? '<div class="pannello-minimappa"></div><div class="pannello-tasti">'
         /* Street View, non la mappa piatta (16/12: "vorrei che maps mi
            aprisse la posizione con visuale come in foto"): map_action=pano
            apre il panorama piu' vicino alla coordinata */
@@ -177,6 +182,30 @@ function infoPersona(corpo, carta, hass, riga, D) {
         + '</div>'
       : '');
   corpo.appendChild(box);
+
+  /* Il pannello si ridisegna a ogni cambio di stato in casa: la minimappa
+     va RIFATTA solo se cambia persona, posizione o sfondo, se no si
+     riattacca quella di prima e si rimisura soltanto. Senza questo, a ogni
+     lampadina che si accende la mappina lampeggiava e riscaricava i
+     tasselli. Il telaio e' UNO per tutta la scheda (la minimappa e' unica,
+     vedi cartellino.js): se nel frattempo il cartellino ne ha aperta
+     un'altra, la sua ha preso il posto della nostra e si ricostruisce. */
+  if (coord) {
+    const posto = box.querySelector('.pannello-minimappa');
+    const sfondo = (config && config.sfondo) || MAPPA_SFONDO;
+    const chiave = ent + '|' + lat.toFixed(6) + ',' + lon.toFixed(6) + '|' + sfondo;
+    let m = carta.__miniInfo;
+    const viva = m && m.chiave === chiave && m.mappa
+      && window.__mappaPersoneMinimappa === m.mappa;
+    if (viva) {
+      posto.replaceWith(m.telaio);
+      setTimeout(() => { try { m.mappa.invalidateSize(); } catch (e) { /* via */ } }, 0);
+    } else {
+      m = { chiave, telaio: posto };
+      carta.__miniInfo = m;
+      m.mappa = minimappa(posto, lat, lon, col, sfondo);
+    }
+  }
 }
 
 /**
@@ -632,8 +661,10 @@ export function disegnaPannello(carta, hass, config, D) {
   /* IL TOCCO SULLA FACCIA (chiesto da Gabriele il 22/11): niente piu'
      cartellino sulla mappa, si apre il dettaglio QUI nel pannello. Se il
      pannello era nascosto si riapre da solo: un primo giro lo ricrea, il
-     secondo ci mette dentro la persona. */
-  carta.apriDettaglio = (ent) => {
+     secondo ci mette dentro la persona. `sotto` sceglie la sotto-linguetta:
+     dalla mappa si arriva su INFO (18/12: "quando clicco sulla entita' mi
+     dovrebbe dare le info mini mappa"), dall'elenco si resta sul diario. */
+  carta.apriDettaglio = (ent, sotto) => {
     ricorda(false);
     disegnaPannello(carta, hass, config, D);
     const aperto = dentro.querySelector(':scope > .pannello');
@@ -646,7 +677,7 @@ export function disegnaPannello(carta, hass, config, D) {
       aperto.__dConfScelta = null;
     }
     aperto.__vista = ent;
-    aperto.__sotto = 'diario';
+    aperto.__sotto = sotto || 'diario';
     disegnaPannello(carta, hass, config, D);
   };
 

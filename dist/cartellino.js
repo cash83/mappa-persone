@@ -1,6 +1,6 @@
-import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.132';
-import { parla } from './lingue.js?v=3.3.132';
-import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.132';
+import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.133';
+import { parla } from './lingue.js?v=3.3.133';
+import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.133';
 
 /**
  * IL CARTELLINO che si apre toccando una persona: foto, nome, dove sta e da
@@ -96,6 +96,51 @@ function riga(nome, valore) {
 }
 
 /**
+ * LA MINIMAPPA, da sola: la costruisce dentro `telaio` e torna la mappa.
+ * La usano il cartellino (il tasto "Maps") e la linguetta Info del pannello
+ * (18/12: "quando clicco sulla entita' mi dovrebbe dare le info mini mappa").
+ * UNA minimappa alla volta in tutta la pagina: la vecchia, col suo listener
+ * resize su window, non si liberava mai e la memoria cresceva a ogni tocco
+ * (revisore 9/12). Chi la tiene da parte deve controllare che
+ * `window.__mappaPersoneMinimappa` sia ancora la sua.
+ */
+export function minimappa(telaio, lat, lon, col, sfondo) {
+  const L = window.L;
+  telaio.innerHTML = '';
+  if (!L || !L.map) return null;
+  const scelto = MAPPA_SFONDI.find((s) => s.chiave === sfondo) || MAPPA_SFONDI.find((s) => s.chiave === MAPPA_SFONDO) || MAPPA_SFONDI[0];
+  /* Lo zoom ci vuole tutto: tasti +/- (sul computer non c'e' altro modo
+     visibile), rotella, doppio clic e due dita. La rotella non fa scorrere la
+     pagina perche' il riquadro di Leaflet ferma gia' lo scorrimento. */
+  if (window.__mappaPersoneMinimappa) {
+    try { window.__mappaPersoneMinimappa.remove(); } catch (e) { /* gia' via */ }
+  }
+  const piccola = L.map(telaio, {
+    zoomControl: true,
+    attributionControl: true,
+    scrollWheelZoom: true,
+    doubleClickZoom: true,
+    touchZoom: true,
+    trackResize: false,
+  });
+  window.__mappaPersoneMinimappa = piccola;
+  piccola.attributionControl.setPrefix(false);
+  L.tileLayer(scelto.url, scelto.opzioni).addTo(piccola);
+  /* `sopra` puo' essere UN indirizzo o un ELENCO (il satellite ne ha due:
+     strade e nomi). Qui si faceva L.tileLayer(elenco) e Leaflet moriva li':
+     la mappina restava senza scritte e SENZA IL PALLINO della posizione,
+     che si disegna dopo. carta.js lo gestiva gia', questa copia no. */
+  if (scelto.sopra) for (const s of [].concat(scelto.sopra)) L.tileLayer(s, scelto.opzioni).addTo(piccola);
+  L.circleMarker([lat, lon], {
+    radius: 7, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1,
+  }).addTo(piccola);
+  piccola.setView([lat, lon], 17);
+  // il riquadro magari era nascosto fino a un attimo fa: Leaflet deve rimisurarlo
+  setTimeout(() => piccola.invalidateSize(), 0);
+  return piccola;
+}
+
+/**
  * Costruisce il cartellino. Torna un elemento con dentro gia' i suoi tasti:
  * i dettagli e la mappina si aprono e si chiudono senza rifare niente.
  */
@@ -174,44 +219,7 @@ export function cartellino(hass, ent, st, col, cambiato, spazio, sfondo) {
   // mappina si accorcia, non sparisce.
   telaio.style.height = Math.max(150, Math.min(210, (spazio || 400) - 190)) + 'px';
 
-  const mostra = () => {
-    const L = window.L;
-    telaio.innerHTML = '';
-    if (!L || !L.map) return;
-    const scelto = MAPPA_SFONDI.find((s) => s.chiave === sfondo) || MAPPA_SFONDI.find((s) => s.chiave === MAPPA_SFONDO) || MAPPA_SFONDI[0];
-    /* Lo zoom ci vuole tutto: tasti +/- (sul computer non c'e' altro modo
-       visibile), rotella, doppio clic e due dita. La rotella non fa scorrere la
-       pagina perche' il cartellino di Leaflet ferma gia' lo scorrimento. */
-    /* UNA mappina alla volta in tutta la pagina: il cartellino si ricostruisce
-       a ogni apertura e la vecchia, col suo listener resize su window
-       (trackResize), non si liberava mai - su una plancia accesa per giorni
-       la memoria cresceva a ogni tocco (revisore 9/12) */
-    if (window.__mappaPersoneMinimappa) {
-      try { window.__mappaPersoneMinimappa.remove(); } catch (e) { /* gia' via */ }
-    }
-    const piccola = L.map(telaio, {
-      zoomControl: true,
-      attributionControl: true,
-      scrollWheelZoom: true,
-      doubleClickZoom: true,
-      touchZoom: true,
-      trackResize: false,
-    });
-    window.__mappaPersoneMinimappa = piccola;
-    piccola.attributionControl.setPrefix(false);
-    L.tileLayer(scelto.url, scelto.opzioni).addTo(piccola);
-    /* `sopra` puo' essere UN indirizzo o un ELENCO (il satellite ne ha due:
-       strade e nomi). Qui si faceva L.tileLayer(elenco) e Leaflet moriva li':
-       la mappina restava senza scritte e SENZA IL PALLINO della posizione,
-       che si disegna dopo. carta.js lo gestiva gia', questa copia no. */
-    if (scelto.sopra) for (const s of [].concat(scelto.sopra)) L.tileLayer(s, scelto.opzioni).addTo(piccola);
-    L.circleMarker([lat, lon], {
-      radius: 7, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1,
-    }).addTo(piccola);
-    piccola.setView([lat, lon], 17);
-    // il riquadro era nascosto fino a un attimo fa: Leaflet deve rimisurarlo
-    setTimeout(() => piccola.invalidateSize(), 0);
-  };
+  const mostra = () => minimappa(telaio, lat, lon, col, sfondo);
 
   map.addEventListener('click', () => {
     mappina.hidden = !mappina.hidden;

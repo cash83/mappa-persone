@@ -766,9 +766,12 @@ export function disegnaEntita(carta, hass, config, storia, strade) {
     m.on('click', () => {
       /* col pannello acceso le informazioni si aprono LI' DENTRO, non piu'
          nel cartellino sulla mappa (chiesto da Gabriele il 22/11). Il
-         cartellino resta solo per chi ha spento il pannello. */
+         cartellino resta solo per chi ha spento il pannello. Dalla mappa
+         si atterra sulla linguetta INFO, con la minimappa e i tasti di
+         Maps (18/12: "quando clicco sulla entita' mi dovrebbe dare le
+         info mini mappa con la funzione della 2 foto"). */
       if (carta.apriDettaglio) {
-        carta.apriDettaglio(ent);
+        carta.apriDettaglio(ent, 'info');
         return;
       }
       // ritoccando la stessa faccia il cartellino si chiude: la X e' piccola
@@ -968,7 +971,7 @@ function disegnaMucchi(carta, hass, insieme, vivi, config) {
         pv.off('click');
         pv.on('click', (ev) => {
           if (ev && ev.originalEvent) ev.originalEvent.stopPropagation();
-          if (carta.apriDettaglio) carta.apriDettaglio(x.ent);
+          if (carta.apriDettaglio) carta.apriDettaglio(x.ent, 'info');
         });
       });
       return;
@@ -1038,9 +1041,10 @@ function disegnaMucchi(carta, hass, insieme, vivi, config) {
       const chi = mu.chi.find((x) => x.ent === ent);
       const st = hass.states[ent];
       if (!chi || !st) return;
-      // anche dalla pillola: col pannello acceso si apre il dettaglio li'
+      // anche dalla pillola: col pannello acceso si apre il dettaglio li',
+      // sulla linguetta INFO come dalla faccia singola
       if (carta.apriDettaglio) {
-        carta.apriDettaglio(ent);
+        carta.apriDettaglio(ent, 'info');
         return;
       }
       // ritoccando la stessa faccia il cartellino si chiude: la X e' piccola

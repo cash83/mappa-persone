@@ -104,7 +104,7 @@ function riga(nome, valore) {
  * (revisore 9/12). Chi la tiene da parte deve controllare che
  * `window.__mappaPersoneMinimappa` sia ancora la sua.
  */
-export function minimappa(telaio, lat, lon, col, sfondo) {
+export function minimappa(telaio, lat, lon, col, sfondo, titolo) {
   const L = window.L;
   telaio.innerHTML = '';
   if (!L || !L.map) return null;
@@ -135,6 +135,26 @@ export function minimappa(telaio, lat, lon, col, sfondo) {
     radius: 7, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1,
   }).addTo(piccola);
   piccola.setView([lat, lon], 17);
+  /* IL TASTO PER TORNARE SUL PUNTO (18/12: "se sposto manca il punto per
+     riposizionare al centro"): sotto i tasti dell'ingrandimento, l'icona
+     del localizzatore come sull'app HAWatch dell'orologio. Il tocco
+     rimette il pallino al centro, allo zoom di partenza. */
+  const Punto = L.Control.extend({
+    onAdd: () => {
+      const box = L.DomUtil.create('div', 'leaflet-bar mappa-punto');
+      const a = L.DomUtil.create('a', '', box);
+      a.href = '#';
+      a.title = titolo || 'Torna sul punto';
+      a.setAttribute('role', 'button');
+      L.DomEvent.on(a, 'click', (ev) => {
+        L.DomEvent.stop(ev);   // se no la pagina salta in cima per via dell'href
+        piccola.setView([lat, lon], 17);
+      });
+      L.DomEvent.disableClickPropagation(box);
+      return box;
+    },
+  });
+  new Punto({ position: 'topleft' }).addTo(piccola);
   // il riquadro magari era nascosto fino a un attimo fa: Leaflet deve rimisurarlo
   setTimeout(() => piccola.invalidateSize(), 0);
   return piccola;
@@ -219,7 +239,7 @@ export function cartellino(hass, ent, st, col, cambiato, spazio, sfondo) {
   // mappina si accorcia, non sparisce.
   telaio.style.height = Math.max(150, Math.min(210, (spazio || 400) - 190)) + 'px';
 
-  const mostra = () => minimappa(telaio, lat, lon, col, sfondo);
+  const mostra = () => minimappa(telaio, lat, lon, col, sfondo, D.mirinoMini);
 
   map.addEventListener('click', () => {
     mappina.hidden = !mappina.hidden;

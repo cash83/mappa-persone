@@ -203,7 +203,7 @@ function infoPersona(corpo, carta, hass, config, riga, D, col) {
     } else {
       m = { chiave, telaio: posto };
       carta.__miniInfo = m;
-      m.mappa = minimappa(posto, lat, lon, col, sfondo);
+      m.mappa = minimappa(posto, lat, lon, col, sfondo, D.mirinoMini);
     }
   }
 }

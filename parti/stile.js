@@ -1,4 +1,4 @@
-import { MAPPA_ICONA_CASA, MAPPA_ICONA_CENTRA, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js';
+import { MAPPA_ICONA_CASA, MAPPA_ICONA_CENTRA, MAPPA_ICONA_PUNTO, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js';
 
 /**
  * Il vestito della scheda. Va messo NELLO shadow DOM insieme a quello di
@@ -664,6 +664,45 @@ export const MAPPA_STILE = `
     background-color: currentColor;
     -webkit-mask-image: ${MAPPA_ICONA_CENTRA};
     mask-image: ${MAPPA_ICONA_CENTRA};
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+
+  /* IL VESTITO DELLA MINIMAPPA (18/12, foto dell'app HAWatch): tasti scuri
+     e traslucidi con le icone bianche, come sull'orologio, nel cartellino
+     e nella linguetta Info. Sotto i tasti dell'ingrandimento c'e' il
+     localizzatore che riporta il punto al centro. */
+  .mappina .leaflet-bar,
+  .pannello-minimappa .leaflet-bar {
+    border: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  }
+  .mappina .leaflet-bar a,
+  .pannello-minimappa .leaflet-bar a {
+    background: rgba(28,28,28,.78);
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,.14);
+  }
+  .mappina .leaflet-bar a:last-child,
+  .pannello-minimappa .leaflet-bar a:last-child { border-bottom: none; }
+  .mappina .leaflet-bar a:hover,
+  .pannello-minimappa .leaflet-bar a:hover { background: rgba(58,58,58,.9); }
+  .mappa-punto { margin-top: 8px !important; }
+  .mappa-punto a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mappa-punto a::after {
+    content: '';
+    display: block;
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    -webkit-mask-image: ${MAPPA_ICONA_PUNTO};
+    mask-image: ${MAPPA_ICONA_PUNTO};
     -webkit-mask-size: contain;
     mask-size: contain;
     -webkit-mask-repeat: no-repeat;

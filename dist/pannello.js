@@ -9,13 +9,13 @@
  * Si nasconde con la freccetta e si riapre dal bottoncino; la scelta resta
  * nel browser. Si spegne del tutto con `pannello: false` nella scheda.
  */
-import { daCasa, daQuanto, laCitta, laVia, minimappa, rilevatoDa } from './cartellino.js?v=3.3.133';
-import { MAPPA_PRINCIPALE, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.133';
+import { daCasa, daQuanto, laCitta, laVia, minimappa, rilevatoDa } from './cartellino.js?v=3.3.134';
+import { MAPPA_PRINCIPALE, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.134';
 import {
   DIARIO_GIORNI, centraDiario, datiDiario, disegnaConfronti, disegnaDiario,
   inquadraDiario, pulisciDiario,
-} from './diario.js?v=3.3.133';
-import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.133';
+} from './diario.js?v=3.3.134';
+import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.134';
 
 const CHIAVE = 'mappa-persone:pannello-chiuso';
 
@@ -203,7 +203,7 @@ function infoPersona(corpo, carta, hass, config, riga, D, col) {
     } else {
       m = { chiave, telaio: posto };
       carta.__miniInfo = m;
-      m.mappa = minimappa(posto, lat, lon, col, sfondo);
+      m.mappa = minimappa(posto, lat, lon, col, sfondo, D.mirinoMini);
     }
   }
 }

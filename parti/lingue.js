@@ -89,6 +89,7 @@ const IT = {
     apriMaps: 'Apri in Google Maps',
   },
   mirino: 'Torna sulle entita',
+  mirinoMini: 'Torna sul punto',
 
   sfondi: {
     stradale: 'Stradale',
@@ -254,6 +255,7 @@ const EN = {
     apriMaps: 'Open in Google Maps',
   },
   mirino: 'Back to the entities',
+  mirinoMini: 'Back to the spot',
 
   sfondi: {
     stradale: 'Street',

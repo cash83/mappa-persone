@@ -3,7 +3,7 @@
  * ogni tanto, si cambia in questo file e basta.
  */
 
-export const MAPPA_VERSIONE = '3.3.133';
+export const MAPPA_VERSIONE = '3.3.134';
 
 /* La versione del CALCOLO delle vie: entra nella chiave dei viaggi in dispensa.
    Si alza SOLO quando cambia il modo di ricavare la via (pulizia delle letture,
@@ -173,6 +173,16 @@ export const MAPPA_SFONDI = [
     opzioni: { maxNativeZoom: 19, maxZoom: 20, attribution: '&copy; Esri' },
   },
 ];
+
+/* il localizzatore della minimappa, "torna sul punto": il cerchio col
+   puntino e le quattro tacche (mdi:crosshairs-gps), la stessa icona che
+   usa l'app HAWatch sull'orologio (chiesta da Gabriele il 18/12) */
+export const MAPPA_ICONA_PUNTO =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E"
+  + "%3Cpath d='M12 8a4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 4-4m-8.95 5H1v-2h2.05"
+  + "C3.5 6.83 6.83 3.5 11 3.05V1h2v2.05c4.17.45 7.5 3.78 7.95 7.95H23v2h-2.05c-.45 4.17-3.78 "
+  + "7.5-7.95 7.95V23h-2v-2.05C6.83 20.5 3.5 17.17 3.05 13M12 5a7 7 0 0 0-7 7 7 7 0 0 0 7 7 "
+  + "7 7 0 0 0 7-7 7 7 0 0 0-7-7Z'/%3E%3C/svg%3E\")";
 
 /** il mirino del tasto "torna sulle entita", lo stesso che usa Home Assistant */
 export const MAPPA_ICONA_CENTRA =

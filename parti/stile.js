@@ -77,13 +77,42 @@ export const MAPPA_STILE = `
   .leaflet-interactive:focus,
   .leaflet-container svg path:focus { outline: none; }
 
-  /* il tasto degli sfondi, in alto a destra */
+  /* I TASTI DELLA MAPPA vestono di scuro traslucido con le icone bianche,
+     come sull'app HAWatch dell'orologio (18/12: prima la minimappa, poi
+     "anche questi devi modificare" per quelli della mappa grande): valgono
+     per TUTTE le barre di Leaflet della scheda - ingrandimento, mirino,
+     pallini dei gruppi, casetta, e i tasti della minimappa. */
+  .leaflet-bar {
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+  }
+  .leaflet-bar a {
+    background: rgba(28, 28, 28, .78);
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, .14);
+  }
+  .leaflet-bar a:last-child { border-bottom: none; }
+  .leaflet-bar a:hover { background: rgba(58, 58, 58, .9); }
+  .leaflet-bar a.leaflet-disabled {
+    background: rgba(28, 28, 28, .55);
+    color: rgba(255, 255, 255, .35);
+  }
+
+  /* il tasto degli sfondi, in alto a destra: chiuso e' scuro come gli
+     altri; aperto resta un foglietto del colore della scheda, che
+     l'elenco degli sfondi si deve leggere in tutti i temi */
   .leaflet-control-layers {
     background: var(--card-background-color, #fff);
     color: var(--primary-text-color, #212121);
     border: none;
     border-radius: 8px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  }
+  .leaflet-control-layers:not(.leaflet-control-layers-expanded) {
+    background: rgba(28, 28, 28, .78);
+  }
+  .leaflet-control-layers:not(.leaflet-control-layers-expanded) .leaflet-control-layers-toggle::after {
+    background-color: #fff;
   }
   /* Il tasto va centrato con flex, non con un margine: Leaflet, quando il
      browser dice di avere il tocco, aggiunge la classe leaflet-touch e porta
@@ -670,25 +699,6 @@ export const MAPPA_STILE = `
     mask-repeat: no-repeat;
   }
 
-  /* IL VESTITO DELLA MINIMAPPA (18/12, foto dell'app HAWatch): tasti scuri
-     e traslucidi con le icone bianche, come sull'orologio, nel cartellino
-     e nella linguetta Info. Sotto i tasti dell'ingrandimento c'e' il
-     localizzatore che riporta il punto al centro. */
-  .mappina .leaflet-bar,
-  .pannello-minimappa .leaflet-bar {
-    border: none;
-    box-shadow: 0 1px 4px rgba(0,0,0,.4);
-  }
-  .mappina .leaflet-bar a,
-  .pannello-minimappa .leaflet-bar a {
-    background: rgba(28,28,28,.78);
-    color: #fff;
-    border-bottom: 1px solid rgba(255,255,255,.14);
-  }
-  .mappina .leaflet-bar a:last-child,
-  .pannello-minimappa .leaflet-bar a:last-child { border-bottom: none; }
-  .mappina .leaflet-bar a:hover,
-  .pannello-minimappa .leaflet-bar a:hover { background: rgba(58,58,58,.9); }
   .mappa-punto { margin-top: 8px !important; }
   .mappa-punto a {
     display: flex;

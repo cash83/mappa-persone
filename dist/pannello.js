@@ -9,13 +9,13 @@
  * Si nasconde con la freccetta e si riapre dal bottoncino; la scelta resta
  * nel browser. Si spegne del tutto con `pannello: false` nella scheda.
  */
-import { daCasa, daQuanto, laCitta, laVia, minimappa, rilevatoDa } from './cartellino.js?v=3.3.134';
-import { MAPPA_PRINCIPALE, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.134';
+import { daCasa, daQuanto, laCitta, laVia, minimappa, rilevatoDa } from './cartellino.js?v=3.3.135';
+import { MAPPA_PRINCIPALE, MAPPA_SFONDO, MAPPA_SUE, MAPPA_ZONA_SPENTA } from './costanti.js?v=3.3.135';
 import {
   DIARIO_GIORNI, centraDiario, datiDiario, disegnaConfronti, disegnaDiario,
   inquadraDiario, pulisciDiario,
-} from './diario.js?v=3.3.134';
-import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.134';
+} from './diario.js?v=3.3.135';
+import { mappaColore, mappaMinutiFra, mappaOra, mappaRighe, mappaSalta, mappaSua } from './utili.js?v=3.3.135';
 
 const CHIAVE = 'mappa-persone:pannello-chiuso';
 

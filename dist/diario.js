@@ -11,10 +11,10 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.135';
-import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.135';
-import { agganciaStrade, BORDO_MS, viaggi } from './strade.js?v=3.3.135';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.135';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.137';
+import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.137';
+import { agganciaStrade, rifilaBordi, viaggi } from './strade.js?v=3.3.137';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.137';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".
@@ -157,11 +157,13 @@ export async function datiDiario(hass, config, riga, indietro) {
     pezzi = viaggi(punti, fermo, pausa).map((b) => {
       let da = b.punti[0][2];
       let a = b.punti[b.punti.length - 1][2];
-      /* come fa il motore (BORDO_MS in strade.js): il silenzio al bordo di un
-         viaggio non entra nei suoi orari */
-      if (!b.fermo && b.punti.length > 2) {
-        if (b.punti[1][2] - da > BORDO_MS) da = b.punti[1][2];
-        if (a - b.punti[b.punti.length - 2][2] > BORDO_MS) a = b.punti[b.punti.length - 2][2];
+      /* come fa il motore: il silenzio al bordo di un viaggio non entra nei
+         suoi orari, ma al viaggio resta il minimo onesto (vedi rifilaBordi
+         in strade.js: il viaggio dormito del 21/12) */
+      if (!b.fermo) {
+        const o = rifilaBordi(b.punti);
+        da = o.da;
+        a = o.a;
       }
       return {
         p: b.punti.map((q) => [q[0], q[1]]),

@@ -421,6 +421,44 @@ const SILENZIO_MAX = 35 * 60000;
    pure. Dieci minuti: ben sopra la cadenza in movimento (1,5-3 min), ben
    sotto quella da fermo (15-28). */
 export const BORDO_MS = 10 * 60000;
+
+/*
+ * IL VIAGGIO DORMITO (21/12, Mattia: ultima lettura a scuola 13:24, la prima
+ * dopo e' GIA' A CASA alle 13:38 - "viaggi di un minuto è impossibile
+ * 2,6km"). Il taglio dei bordi qui sotto dava TUTTO il silenzio alla sosta,
+ * e al viaggio restava un moncherino di un minuto per 2,7 chilometri: il
+ * silenzio pero' non era da fermo, CONTENEVA la strada. Il bordo si rifila
+ * ancora, ma al viaggio resta almeno il tempo per coprire in linea d'aria,
+ * a passo largo (36 km/h), la distanza fra le due letture ai lati del buco:
+ * chi ha dormito per tutta la strada si vede dare indietro i minuti che la
+ * strada vuole come minimo (scuola-casa: tre minuti e mezzo, non uno); chi
+ * dormiva da fermo ha le due letture a pochi metri e perde il silenzio come
+ * prima (16/12: uscita vera 07:53:30, il viaggio parte 07:53 e rotti).
+ */
+export const BORDO_VOLO = 10;   // m/s, 36 km/h: il passo largo del minimo onesto
+
+/** gli orari di un viaggio senza i silenzi ai bordi, ma mai sotto il minimo */
+export function rifilaBordi(punti) {
+  let da = punti[0][2] || 0;
+  let a = punti[punti.length - 1][2] || 0;
+  if (punti.length < 2) return { da: da, a: a };
+  const volo = (p, q) => (mappaDistanza(p, q) / BORDO_VOLO) * 1000;
+  if (punti.length === 2) {
+    /* due sole letture: il buco E' tutto il viaggio. Il tempo oltre il
+       minimo e' attesa da fermo alla partenza (si era ancora la' quando
+       l'orologio dormiva a ritmo da fermo) e va alla sosta accanto; la
+       lettura d'arrivo invece e' una prova, e l'arrivo non si tocca. */
+    if (a - da > BORDO_MS) da = Math.max(da, a - volo(punti[0], punti[1]));
+    return { da: da, a: a };
+  }
+  const p1 = punti[1][2] || 0;
+  if (p1 - da > BORDO_MS) da = Math.max(da, p1 - volo(punti[0], punti[1]));
+  const p2 = punti[punti.length - 2][2] || 0;
+  if (a - p2 > BORDO_MS) {
+    a = Math.min(a, p2 + volo(punti[punti.length - 2], punti[punti.length - 1]));
+  }
+  return { da: da, a: a };
+}
 const ARRIVO_MAX = 300000;       /* ms: quanto puo' durare l'avvicinamento (o l'uscita) di una sosta.
                                     Erano 2 minuti: il 12/10 mamma parcheggia a scuola, il telefono
                                     tace 4 minuti e poi la mette 40 m piu' avanti: la scia finiva 57 m
@@ -2234,17 +2272,13 @@ async function pezzoDaBlocco(blocco, o) {
   }
 
   if (linea.length < 2) return null;
-  // gli orari: senza i silenzi ai bordi (vedi BORDO_MS), la linea resta intera
-  let daOra = gamba[0][2] || 0;
-  let aOra = gamba[gamba.length - 1][2] || 0;
-  if (gamba.length > 2) {
-    if ((gamba[1][2] || 0) - daOra > BORDO_MS) daOra = gamba[1][2] || 0;
-    if (aOra - (gamba[gamba.length - 2][2] || 0) > BORDO_MS) aOra = gamba[gamba.length - 2][2] || 0;
-  }
+  // gli orari: senza i silenzi ai bordi ma mai sotto il minimo onesto
+  // (vedi rifilaBordi); la linea resta intera
+  const orari = rifilaBordi(gamba);
   return {
     p: linea,
-    da: daOra,
-    a: aOra,
+    da: orari.da,
+    a: orari.a,
     guasto: guasto,
   };
 }

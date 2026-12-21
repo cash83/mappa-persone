@@ -1,6 +1,6 @@
-import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.135';
-import { parla } from './lingue.js?v=3.3.135';
-import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.135';
+import { mappaDistanza, mappaSalta } from './utili.js?v=3.3.137';
+import { parla } from './lingue.js?v=3.3.137';
+import { MAPPA_SFONDI, MAPPA_SFONDO } from './costanti.js?v=3.3.137';
 
 /**
  * IL CARTELLINO che si apre toccando una persona: foto, nome, dove sta e da

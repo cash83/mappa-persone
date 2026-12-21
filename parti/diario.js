@@ -13,7 +13,7 @@
  */
 import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js';
 import { prestaVelocita, puntiDaStoria } from './entita.js';
-import { agganciaStrade, BORDO_MS, viaggi } from './strade.js';
+import { agganciaStrade, rifilaBordi, viaggi } from './strade.js';
 import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
@@ -157,11 +157,13 @@ export async function datiDiario(hass, config, riga, indietro) {
     pezzi = viaggi(punti, fermo, pausa).map((b) => {
       let da = b.punti[0][2];
       let a = b.punti[b.punti.length - 1][2];
-      /* come fa il motore (BORDO_MS in strade.js): il silenzio al bordo di un
-         viaggio non entra nei suoi orari */
-      if (!b.fermo && b.punti.length > 2) {
-        if (b.punti[1][2] - da > BORDO_MS) da = b.punti[1][2];
-        if (a - b.punti[b.punti.length - 2][2] > BORDO_MS) a = b.punti[b.punti.length - 2][2];
+      /* come fa il motore: il silenzio al bordo di un viaggio non entra nei
+         suoi orari, ma al viaggio resta il minimo onesto (vedi rifilaBordi
+         in strade.js: il viaggio dormito del 21/12) */
+      if (!b.fermo) {
+        const o = rifilaBordi(b.punti);
+        da = o.da;
+        a = o.a;
       }
       return {
         p: b.punti.map((q) => [q[0], q[1]]),

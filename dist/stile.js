@@ -1,4 +1,4 @@
-import { MAPPA_ICONA_CASA, MAPPA_ICONA_CENTRA, MAPPA_ICONA_PUNTO, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js?v=3.3.135';
+import { MAPPA_ICONA_CASA, MAPPA_ICONA_CENTRA, MAPPA_ICONA_PUNTO, MAPPA_ICONA_SLEGA, MAPPA_ICONA_STRATI } from './costanti.js?v=3.3.137';
 
 /**
  * Il vestito della scheda. Va messo NELLO shadow DOM insieme a quello di

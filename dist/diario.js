@@ -11,10 +11,10 @@
  * Indietro si va finche' il registratore tiene (circa dieci giorni): per i
  * mesi serve un archivio vero, e non e' il mestiere di una scheda.
  */
-import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.137';
-import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.137';
-import { agganciaStrade, rifilaBordi, viaggi } from './strade.js?v=3.3.137';
-import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.137';
+import { MAPPA_PREC_VIA, MAPPA_SUE } from './costanti.js?v=3.3.138';
+import { prestaVelocita, puntiDaStoria } from './entita.js?v=3.3.138';
+import { agganciaStrade, rifilaBordi, viaggi } from './strade.js?v=3.3.138';
+import { mappaAffianca, mappaDistanza, mappaMinutiFra, mappaOra, mappaSalta, mappaSua } from './utili.js?v=3.3.138';
 
 export const DIARIO_GIORNI = 10;   // quanti giorni indietro si puo' sfogliare
 /* un silenzio piu' lungo di cosi' diventa una voce "Telefono muto".

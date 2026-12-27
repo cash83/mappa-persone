@@ -1,10 +1,10 @@
 import {
   MAPPA_AGGANCIO, MAPPA_DIM, MAPPA_OPACITA, MAPPA_ORE, MAPPA_SFONDI, MAPPA_SFONDO,
   MAPPA_MUCCHIO_OPACITA, MAPPA_SUE, MAPPA_VERSIONE, MAPPA_ZOOM,
-} from './costanti.js?v=3.3.137';
-import { mappaRighe, mappaSua } from './utili.js?v=3.3.137';
-import { caricaFoto, togliFoto } from './foto.js?v=3.3.137';
-import { parla } from './lingue.js?v=3.3.137';
+} from './costanti.js?v=3.3.138';
+import { mappaRighe, mappaSua } from './utili.js?v=3.3.138';
+import { caricaFoto, togliFoto } from './foto.js?v=3.3.138';
+import { parla } from './lingue.js?v=3.3.138';
 
 /**
  * La finestra delle impostazioni.

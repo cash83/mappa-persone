@@ -119,6 +119,12 @@ const TEMPO_PARI = 30;           /* secondi: una variante piu' lenta della migli
                                     statale di Frangarto entro 15 s l'una dall'altra
                                     (pari davvero), la collina di Colterenzio +39 s
                                     da bus e +84 da auto - e non era la strada */
+const GEOGRAFIA_VOLO = 36;       /* m/s (130 km/h): piu' veloce di cosi' non si va
+                                    neanche in autostrada. Serve al solo ripiego
+                                    della geografia SENZA varianti (rete muta), che
+                                    non ha un tempo previsto da confrontare: una via
+                                    che per starci nel silenzio richiederebbe di
+                                    piu' non e' mai stata percorsa (27/12). */
 const ROTTA_MIN = 25;            /* metri: sotto questa distanza due letture non
                                     dicono in che direzione si stava andando -
                                     da fermo il GPS balla e la bussola esce a caso */
@@ -2176,25 +2182,46 @@ async function pezzoDaBlocco(blocco, o) {
    * il cappio di carreggiata che il ripescaggio 1 aveva gia' evitato.
    * Sotto i 500 metri tutto come sempre: rotonde, sensi unici e speroni li
    * giudica il tetto.
+   *
+   * MA L'OROLOGIO VALE ANCHE PER LA GEOGRAFIA (27/12). Mamma va da Villarosa
+   * a Sant'Anna, 13 km di filo, col telefono che dorme: buchi di 5 e 6 km
+   * senza una lettura dentro a votare. Il calcolatore non offre la strada
+   * vera (il capo appoggiato male, o una via che per lui e' chiusa) e
+   * propone solo giri dallo svincolo di Caltanissetta: la geografia, che
+   * fin qui prometteva "una via c'e' comunque", ha promosso 46 km mai
+   * percorsi in 34 minuti di viaggio - nel silenzio di 10 minuti quel giro
+   * si farebbe a 200 all'ora. La geografia era nata (06/11) perche' sui
+   * buchi grandi il tetto boccia anche le strade vere; ma una via che NON
+   * CI STA nel silenzio reale non puo' essere quella percorsa, qualunque
+   * geografia abbia. Quindi anche il buco grande fa la prova dell'orologio:
+   * fra le varianti si promuove la prima che ci sta nel silenzio
+   * (OROLOGIO_TETTO); se nessuna ci sta resta la riga dritta, che almeno
+   * non inventa. Il rientro del 06/11 passa uguale: 10 km di strada vera
+   * in un silenzio ben piu' largo. Solo con gli orari rotti (capi senza
+   * timestamp) resta la vecchia regola, perche' senza orologio non si
+   * giudica nessuno. E il ripiego senza varianti - la via dei ripescaggi
+   * promossa quando la richiesta delle alternative e' andata a vuoto - si
+   * tiene solo se percorribile nel silenzio a GEOGRAFIA_VOLO.
    */
   for (const pezzo of fare) {
     if (pezzo.tipo !== 'buco' || pezzo.d < BUCO_OROLOGIO) continue;
     const limite = pezzo.d * (o.giro / 100) + BUCO_EXTRA;
     if (pezzo.via && lunghezza(pezzo.via) <= limite) continue;
     const grande = pezzo.d >= BUCO_GEOGRAFIA;
-    let durata = 0;
+    /* l'orologio vale solo se e' sano: capi senza orario, o letture arrivate
+       in ordine invertito, e il silenzio non si puo' misurare */
+    const durata = (Number(pezzo.b[2]) - Number(pezzo.a[2])) / 1000;
     if (!grande) {
-      /* l'orologio vale solo se e' sano: capi senza orario, o letture arrivate
-         in ordine invertito, e si resta alla riga dritta di sempre */
-      durata = (Number(pezzo.b[2]) - Number(pezzo.a[2])) / 1000;
       if (!(durata > 0)) continue;
       if ((pezzo.d / durata) * 3.6 < OROLOGIO_ARIA) continue;
     }
-    let scelta = null;   // buco medio: la via, solo se l'orologio la promuove
+    let scelta = null;   // la via, solo se l'orologio (o gli orari rotti) la promuove
+    let mute = true;     // nessuna variante da giudicare: richiesta a vuoto o rete muta
     try {
       let vie = await vieDelBuco(pezzo.a, pezzo.b, profilo,
         grande ? null : [verso(pezzo.a, 'arrivo'), verso(pezzo.b, 'partenza')]);
       if (vie.length) {
+        mute = false;
         // il voto delle letture dentro il buco, scartate comprese
         const dentro = gamba.filter((q) => q[2] > (pezzo.a[2] || 0) && q[2] < (pezzo.b[2] || Infinity));
         if (vie.length > 1 && dentro.length) {
@@ -2215,8 +2242,18 @@ async function pezzoDaBlocco(blocco, o) {
         // fra le rimaste, la piu' corta
         vie.sort((x, y) => lunghezza(x.linea) - lunghezza(y.linea));
         if (vie.length) {
-          if (grande) {
-            pezzo.via = vie[0].linea;
+          if (grande && !(durata > 0)) {
+            // orari rotti: senza orologio non si giudica nessuno, geografia
+            // come da 3.3.68
+            scelta = vie[0].linea;
+          } else if (grande) {
+            /* la prova dell'orologio anche qui (27/12, vedi sopra): si
+               promuove la prima variante che ci sta nel silenzio. Un tempo
+               ignoto (0) non si accetta mai. */
+            for (const v of vie) {
+              const t = Number(v.tempo);
+              if (t > 0 && t <= durata * OROLOGIO_TETTO) { scelta = v.linea; break; }
+            }
           } else {
             /* la prova dell'orologio: il tempo previsto della scelta deve
                starci nel silenzio. Un tempo ignoto (0) non si accetta mai. */
@@ -2228,13 +2265,19 @@ async function pezzoDaBlocco(blocco, o) {
     } catch (e) {
       /* si tiene quello che c'era */
     }
-    /* la promozione oltre il tetto: per il buco grande come da 3.3.68 (una via
-       c'e' comunque), per il medio SOLO quella che l'orologio ha promosso -
-       mai la via gia' bocciata dai ripescaggi, mai dopo un errore di rete */
-    if (grande) {
-      if (pezzo.via && pezzo.via.length > 1) pezzo.geografia = true;
-    } else if (scelta && scelta.length > 1) {
+    /* la promozione oltre il tetto: SOLO la via che l'orologio ha promosso
+       (o, con gli orari rotti, la migliore variante come da 3.3.68) - mai
+       quella gia' bocciata dai ripescaggi, mai dopo un errore di rete.
+       L'eccezione e' il buco grande rimasto MUTO, senza varianti da
+       giudicare: li' la via dei ripescaggi e' l'unica geografia che c'e',
+       e si tiene purche' percorribile nel silenzio a velocita' da strada
+       (GEOGRAFIA_VOLO) - il giro da 200 all'ora del 27/12 non passa piu'
+       nemmeno da questa porta. */
+    if (scelta && scelta.length > 1) {
       pezzo.via = scelta;
+      pezzo.geografia = true;
+    } else if (grande && mute && pezzo.via && pezzo.via.length > 1
+      && (!(durata > 0) || lunghezza(pezzo.via) <= durata * GEOGRAFIA_VOLO)) {
       pezzo.geografia = true;
     }
   }
